@@ -43,7 +43,8 @@ public final class LocationTracker {
     public void install() {
         boolean hypixelApi = hypixelApiLoaded.getAsBoolean();
         source = createSource(hypixelApi);
-        if (source instanceof HypixelApiZoneSource) {
+        // 1.21.10 port: Hypixel Mod API is optional; don't touch its class when it isn't installed
+        if (hypixelApi) {
             Waypointer.LOGGER.info("Location: using Hypixel Mod API source");
         } else {
             Waypointer.LOGGER.info("Location: using scoreboard fallback (hypixel-mod-api missing)");

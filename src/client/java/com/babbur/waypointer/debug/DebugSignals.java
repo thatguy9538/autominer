@@ -109,6 +109,9 @@ public final class DebugSignals {
     }
 
     public static String hypixelApiLine() {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("hypixel-mod-api")) {
+            return "Hypixel Mod API not installed (using the sidebar)";
+        }
         HypixelApiZoneSource.DebugSnapshot snapshot = HypixelApiZoneSource.debugSnapshot();
         if (snapshot == null) return "no packet/refine snapshot yet";
 

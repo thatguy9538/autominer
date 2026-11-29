@@ -18,16 +18,6 @@ jobs:
       - name: Build mod
         run: chmod +x gradlew && ./gradlew --no-daemon remapJar --stacktrace --console=plain 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
 
-      - name: Dump 1.21.10 classes
-        if: always()
-        run: |
-          J="$(find ~/.gradle/caches -path '*minecraft*' -name '*.jar' | grep -i 'merged\|client' | grep -v sources | head -20)"
-          echo "$J"
-          for jar in $J; do
-            if unzip -l "$jar" | grep -q 'net/minecraft/client/renderer/RenderType.class'; then MC="$jar"; break; fi
-          done
-          echo "MCJAR $MC"
-          [ -f .github/dump.txt ] && while read -r c; do echo "===== $c"; javap -p -cp "$MC" "$c" 2>&1 | head -150; done < .github/dump.txt || true
 
       - name: Print jar into the log
         run: |

@@ -3,7 +3,7 @@
     "id": "waypointer",
     "version": "${version}",
     "name": "Waypointer",
-  "description": "Best waypoint mod for Hypixel SkyBlock.",
+  "description": "Best waypoint mod for Hypixel SkyBlock. Unofficial port to Minecraft 1.21.10 (works without Hypixel Mod API by reading the sidebar).",
     "authors": ["Babbur"],
     "contact": {
         "homepage": "https://github.com/ethanrjs/waypointer#readme",
@@ -28,7 +28,9 @@
         "fabricloader": ">=0.19.3",
         "minecraft": "${minecraft_dependency}",
         "java": ">=${java_dependency}",
-        "fabric-api": "*",
+        "fabric-api": "*"
+    },
+    "suggests": {
         "hypixel-mod-api": "1.0.1"
     }
 }
