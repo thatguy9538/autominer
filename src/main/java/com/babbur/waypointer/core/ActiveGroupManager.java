@@ -100,7 +100,7 @@ public final class ActiveGroupManager {
 
         List<WaypointGroup> active = new ArrayList<>();
         for (WaypointGroup g : byId.values()) {
-            if (g.enabled() && zoneId.equals(g.zoneId()) && shouldSurfaceActiveGroup(g)) {
+            if (g.enabled() && IslandAreas.sameIsland(zoneId, g.zoneId()) && shouldSurfaceActiveGroup(g)) {
                 active.add(g);
             }
         }
@@ -157,7 +157,7 @@ public final class ActiveGroupManager {
         List<WaypointGroup> completed = new ArrayList<>();
         for (WaypointGroup group : byId.values()) {
             if (group.enabled()
-                    && zoneId.equals(group.zoneId())
+                    && IslandAreas.sameIsland(zoneId, group.zoneId())
                     && isCompletedDungeonRoomGroup(group)) {
                 completed.add(group);
             }
@@ -261,7 +261,7 @@ public final class ActiveGroupManager {
         for (WaypointGroup g : byId.values()) {
             // Never hand out runtime mirrors as an add target: waypoints added
             // to a projected dungeon-room mirror vanish on its next rebuild.
-            if (!g.temp() && !g.runtimeOnly() && g.enabled() && zoneId.equals(g.zoneId())) {
+            if (!g.temp() && !g.runtimeOnly() && g.enabled() && IslandAreas.sameIsland(zoneId, g.zoneId())) {
                 return g;
             }
         }
@@ -591,7 +591,7 @@ public final class ActiveGroupManager {
         if (group == null
                 || !group.temp()
                 || !group.enabled()
-                || !zoneId.equals(group.zoneId())) {
+                || !IslandAreas.sameIsland(zoneId, group.zoneId())) {
             clearTempWaypointFocus();
             return null;
         }

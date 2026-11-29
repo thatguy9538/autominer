@@ -18,6 +18,11 @@ report problems with it to the Waypointer author.
 - Hypixel Mod API is optional ("suggests" instead of "depends"). Without it, Waypointer finds
   your location from the sidebar, which also works on servers like Fakepixel that don't send
   Hypixel Mod API packets.
+- Island-wide waypoints without the Hypixel Mod API: the sidebar names the area you're in
+  ("⏣ The Mist"), not the island, so upstream made every area its own zone. Area names now map
+  to their island (core/IslandAreas), the tab list's "Area:" line is used when present, an
+  unknown area name keeps the island you were on, and groups saved under an area name before
+  this change show anywhere on that island.
 
 ## License
 GPL-3.0-only, same as upstream (see LICENSE). Source for this port:

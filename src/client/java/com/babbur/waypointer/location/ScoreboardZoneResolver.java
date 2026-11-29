@@ -4,6 +4,11 @@ import com.babbur.waypointer.Waypointer;
 import com.babbur.waypointer.core.Zone;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringUtil;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -34,6 +39,12 @@ public final class ScoreboardZoneResolver implements ZoneSource {
     private Consumer<Zone> listener;
     private Zone lastEmitted;
     private int tickCounter = 0;
+    /** 1.21.10 / Fakepixel port: the island we're on, kept while unknown area names show up. */
+    private Zone lastIsland;
+    private ClientLevel lastLevel;
+
+    /** Matches the tab list's "Area: Dwarven Mines" (or "Dungeon: Catacombs") widget line. */
+    private static final Pattern TAB_AREA = Pattern.compile("^\\s*(?:Area|Dungeon)\\s*:\\s*(.+?)\\s*$");
 
     @Override
     public void register(Consumer<Zone> listener) {
@@ -55,7 +66,38 @@ public final class ScoreboardZoneResolver implements ZoneSource {
 
     private Zone detect(Minecraft mc) {
         if (mc == null || mc.level == null || mc.player == null) return null;
-        return resolveSidebarText(SidebarTexts.collectColorStripped(mc));
+        if (mc.level != lastLevel) {                    // a new world: you may have changed islands
+            lastLevel = mc.level;
+            lastIsland = null;
+        }
+        Zone sidebar = resolveSidebarText(SidebarTexts.collectColorStripped(mc));
+        // a known island (area names map to their island), dungeon floor or mineshaft layout
+        if (sidebar != null && Zone.isKnown(sidebar)) {
+            if (!sidebar.id().startsWith("dungeon")) lastIsland = sidebar;
+            return sidebar;
+        }
+        // the island from the tab list's "Area:" line, when the server has one
+        Zone tab = tabListIsland(mc);
+        if (tab != null && Zone.isKnown(tab)) {
+            lastIsland = tab;
+            return tab;
+        }
+        // an area name we don't know: stay on the island we were already on (same world)
+        if (lastIsland != null) return lastIsland;
+        return sidebar != null ? sidebar : tab;
+    }
+
+    private static Zone tabListIsland(Minecraft mc) {
+        ClientPacketListener connection = mc.getConnection();
+        if (connection == null) return null;
+        for (PlayerInfo info : connection.getListedOnlinePlayers()) {
+            Component name = info.getTabListDisplayName();
+            if (name == null) continue;
+            String text = StringUtil.stripColor(name.getString());
+            Matcher m = TAB_AREA.matcher(text);
+            if (m.find()) return Zone.resolveFromDisplayName(m.group(1));
+        }
+        return null;
     }
 
     static Zone resolveSidebarText(String blob) {

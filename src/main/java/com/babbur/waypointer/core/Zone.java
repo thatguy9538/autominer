@@ -429,6 +429,13 @@ public record Zone(String id, String displayName) {
         return KNOWN_ZONES;
     }
 
+    /** True for the built-in islands / dungeon floors / mineshaft types (not a made-up area zone). */
+    public static boolean isKnown(Zone zone) {
+        if (zone == null) return false;
+        for (Zone z : KNOWN_ZONES) if (z.id().equals(zone.id())) return true;
+        return PRIVATE_WORLD.id().equals(zone.id());
+    }
+
         public static Zone fromId(String id) {
         if (id == null || id.isBlank()) return UNKNOWN;
         String canonical = canonicalId(id);
@@ -458,6 +465,9 @@ public record Zone(String id, String displayName) {
                 return new Zone(canonicalMineshaftId(t), canonicalMineshaftDisplayName(t));
             }
         }
+        // 1.21.10 / Fakepixel port: an area name ("The Mist", "Village") resolves to its island
+        String island = IslandAreas.islandForAreaName(cleaned);
+        if (island != null) return fromId(island);
         return new Zone(sanitizeId(cleaned), cleaned);
     }
 
