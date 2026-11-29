@@ -1,0 +1,15 @@
+{
+    "required": true,
+    "package": "com.babbur.waypointer.mixin.client",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "AvatarRendererMixin",
+        "ChatComponentMixin",
+        "ClientPacketListenerMixin",
+        "PlayerInfoMixin",
+        "PlayerTabOverlayMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

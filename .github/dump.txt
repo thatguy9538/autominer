@@ -1,0 +1,7 @@
+net.minecraft.client.renderer.RenderType
+net.minecraft.client.renderer.RenderType$CompositeState
+net.minecraft.client.renderer.RenderType$CompositeState$CompositeStateBuilder
+net.minecraft.client.renderer.RenderPipelines
+net.minecraft.client.renderer.GameRenderer
+net.minecraft.client.gui.components.Checkbox
+net.minecraft.client.renderer.RenderStateShard

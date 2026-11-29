@@ -1,0 +1,140 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+def minecraftTargets = [
+		'1.21.11': [
+				fabricApi: '0.141.4+1.21.11',
+				dependency: '~1.21.11',
+				javaRelease: 21
+		],
+		'1.21.10': [
+				fabricApi: '0.138.4+1.21.10',
+				dependency: '~1.21.10',
+				javaRelease: 21
+		]
+]
+def targetMinecraft = project.minecraft_version.toString()
+def target = minecraftTargets[targetMinecraft]
+if (target == null) {
+	throw new GradleException("Unsupported minecraft_version ${targetMinecraft}; use ${minecraftTargets.keySet().join(' or ')}")
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "${project.archives_base_name}-${targetMinecraft}"
+}
+
+def releaseArchiveBase = "${project.archives_base_name}-${project.mod_version}-mc${targetMinecraft}"
+tasks.named('jar', Jar) {
+	archiveFileName = "${releaseArchiveBase}-dev.jar"
+}
+tasks.named('remapJar') {
+	archiveFileName = "${releaseArchiveBase}.jar"
+}
+
+repositories {
+	maven {
+		name = 'Hypixel'
+		url = 'https://repo.hypixel.net/repository/Hypixel/'
+	}
+	mavenCentral()
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	accessWidenerPath = file("src/main/resources/waypointer_named.accesswidener")
+
+	mods {
+		"waypointer" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+	implementation "net.hypixel:mod-api:${project.hypixel_mod_api_version}"
+
+	include implementation('org.brotli:dec:0.1.2')
+
+	testImplementation platform("org.junit:junit-bom:5.10.2")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	// Let developers feed local fixture paths through to tests that opt in via
+	// @EnabledIfSystemProperty, without inheriting the whole Gradle JVM env.
+	['coleweight.file'].each { prop ->
+		if (System.getProperty(prop)) systemProperty prop, System.getProperty(prop)
+	}
+}
+
+processResources {
+	inputs.property "version", project.version
+	inputs.property "minecraft_dependency", target.dependency
+	inputs.property "java_dependency", target.javaRelease
+
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version,
+				"minecraft_dependency": inputs.properties.minecraft_dependency,
+				"java_dependency": inputs.properties.java_dependency
+	}
+	exclude "waypointer.accesswidener"
+	rename { fileName ->
+		fileName == "waypointer_named.accesswidener" ? "waypointer.accesswidener" : fileName
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = target.javaRelease
+}
+
+java {
+	withSourcesJar()
+
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(target.javaRelease)
+	}
+
+	sourceCompatibility = JavaVersion.toVersion(target.javaRelease)
+	targetCompatibility = JavaVersion.toVersion(target.javaRelease)
+}
+
+tasks.named('sourcesJar', Jar) {
+	archiveFileName = "${releaseArchiveBase}-sources-dev.jar"
+}
+tasks.named('remapSourcesJar') {
+	archiveFileName = "${releaseArchiveBase}-sources.jar"
+}
+
+jar {
+	inputs.property "archivesName", project.base.archivesName
+
+	from("LICENSE") {
+		rename { "${it}_${inputs.properties.archivesName}" }
+	}
+	from("THIRD_PARTY_NOTICES.md")
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			artifactId = project.archives_base_name
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}
