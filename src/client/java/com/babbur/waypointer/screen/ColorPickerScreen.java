@@ -13,7 +13,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntConsumer;
@@ -73,8 +73,8 @@ public final class ColorPickerScreen extends Screen {
 
     private DynamicTexture svTex;
     private DynamicTexture hueTex;
-    private Identifier svTexId;
-    private Identifier hueTexId;
+    private ResourceLocation svTexId;
+    private ResourceLocation hueTexId;
     private float svTexBakedHue = -1f; // hue used when svTex was last filled; triggers re-upload when drifted
 
     // Whether a drag started on the SV square vs the hue slider. Without this, a
@@ -222,8 +222,8 @@ public final class ColorPickerScreen extends Screen {
         if (svTex != null && hueTex != null) return;
 
         long seq = INSTANCE_SEQ.incrementAndGet();
-        svTexId  = Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "picker_sv_" + seq);
-        hueTexId = Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "picker_hue_" + seq);
+        svTexId  = ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "picker_sv_" + seq);
+        hueTexId = ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "picker_hue_" + seq);
 
         // Both textures live in RGBA; setPixelABGR expects 0xAABBGGRR-packed ints,
         // which matches what the NativeImage format wants even though the naming

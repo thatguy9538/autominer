@@ -274,13 +274,12 @@ public final class RenderHelpers {
                             float x2, float y2, float z2,
                             int r, int g, int b, int a,
                             float nx, float ny, float nz, float width) {
-        // Call order must match the vertex format declaration: POSITION, COLOR, NORMAL,
-        // LINE_WIDTH. setLineWidth is new in 1.21.11; writing it in the wrong slot causes
-        // BufferBuilder's endLastVertex to throw "Not building!" on the next addVertex
-        // because the previous vertex was detected as incomplete and it closed the buffer.
+        // 1.21.10 port: no per-vertex line width (that's new in 1.21.11). The width is
+        // handed to the LineRecorder, which groups lines by width into per-width render types.
+        LineRecorder.width(c, width);
         c.addVertex(pose, x1, y1, z1).setColor(r, g, b, a)
-                .setNormal(pose, nx, ny, nz).setLineWidth(width);
+                .setNormal(pose, nx, ny, nz);
         c.addVertex(pose, x2, y2, z2).setColor(r, g, b, a)
-                .setNormal(pose, nx, ny, nz).setLineWidth(width);
+                .setNormal(pose, nx, ny, nz);
     }
 }

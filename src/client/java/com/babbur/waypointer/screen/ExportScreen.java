@@ -1316,7 +1316,7 @@ public final class ExportScreen extends Screen {
         protected abstract boolean chosen();
 
         @Override
-        protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             boolean highlighted = active && isHoveredOrFocused();
             GuiTokens.drawControlFrame(g, getX(), getY(), getWidth(), getHeight(),
                     active, highlighted, isFocused());

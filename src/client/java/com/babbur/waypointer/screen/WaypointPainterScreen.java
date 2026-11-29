@@ -661,7 +661,7 @@ public final class WaypointPainterScreen extends Screen {
         }
 
         @Override
-        protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             int border = selectedPalette == slot ? ACCENT
                     : isHoveredOrFocused() ? 0xFFFFFFFF : BORDER;
             g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), border);
@@ -688,7 +688,7 @@ public final class WaypointPainterScreen extends Screen {
         }
 
         @Override
-        protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             // Focus is shown on the keyboard cursor cell, not around the pane.
         }
 

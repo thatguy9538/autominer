@@ -34,9 +34,9 @@ public final class WorldScreenProjector {
         cameraX = pos.x;
         cameraY = pos.y;
         cameraZ = pos.z;
-        forwardX = camera.forwardVector().x();
-        forwardY = camera.forwardVector().y();
-        forwardZ = camera.forwardVector().z();
+        forwardX = camera.getLookVector().x();
+        forwardY = camera.getLookVector().y();
+        forwardZ = camera.getLookVector().z();
         fovDegrees = renderer.getFov(camera, 0.0f, true);
     }
 

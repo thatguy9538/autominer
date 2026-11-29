@@ -5,7 +5,7 @@ import com.babbur.waypointer.core.WaypointPaint;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLong;
@@ -28,7 +28,7 @@ final class WaypointPaintPreviewTexture {
             new FaceQuad(WaypointPaint.Face.UP,    7, 6, 2, 3,  0,  1,  0),
             new FaceQuad(WaypointPaint.Face.DOWN, 0, 1, 5, 4,  0, -1,  0)
     };
-    private final Identifier id;
+    private final ResourceLocation id;
     private final DynamicTexture texture;
     private final float[] depth = new float[SIZE * SIZE];
     private final double[][] projected = new double[8][3];
@@ -38,12 +38,12 @@ final class WaypointPaintPreviewTexture {
 
     WaypointPaintPreviewTexture() {
         long sequence = SEQUENCE.incrementAndGet();
-        id = Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "paint_preview_" + sequence);
+        id = ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "paint_preview_" + sequence);
         texture = new DynamicTexture(() -> "waypointer_paint_preview", SIZE, SIZE, false);
         Minecraft.getInstance().getTextureManager().register(id, texture);
     }
 
-    Identifier id() {
+    ResourceLocation id() {
         return id;
     }
 

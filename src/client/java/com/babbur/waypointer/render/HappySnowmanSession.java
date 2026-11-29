@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -19,16 +19,16 @@ import java.util.Map;
 
 /** Session-only visual override enabled by the intentionally unadvertised command. */
 public final class HappySnowmanSession {
-    private static final Identifier SKIN_ID =
-            Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "happy_snowman");
+    private static final ResourceLocation SKIN_ID =
+            ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "happy_snowman");
     private static final ClientAsset.Texture SKIN_TEXTURE = new ClientAsset.Texture() {
         @Override
-        public Identifier id() {
+        public ResourceLocation id() {
             return SKIN_ID;
         }
 
         @Override
-        public Identifier texturePath() {
+        public ResourceLocation texturePath() {
             return SKIN_ID;
         }
     };

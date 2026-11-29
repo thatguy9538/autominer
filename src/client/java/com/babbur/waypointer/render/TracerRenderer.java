@@ -23,8 +23,8 @@ import net.minecraft.client.entity.ClientAvatarState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -48,8 +48,8 @@ import org.joml.Vector3fc;
  */
 public final class TracerRenderer implements HudElement {
 
-    private static final Identifier HUD_FALLBACK_ID =
-            Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "iris_tracer_fallback");
+    private static final ResourceLocation HUD_FALLBACK_ID =
+            ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "iris_tracer_fallback");
 
     /**
      * Distance (in blocks) to push the tracer origin forward along the camera's
@@ -274,8 +274,8 @@ public final class TracerRenderer implements HudElement {
                                                int screenW, int screenH,
                                                double[] out) {
         Vec3 cameraPos = camera.position();
-        Vector3fc left = camera.leftVector();
-        Vector3fc up = camera.upVector();
+        Vector3fc left = camera.getLeftVector();
+        Vector3fc up = camera.getUpVector();
 
         double dx = target.centerX() - cameraPos.x;
         double dy = target.centerY() - cameraPos.y;
@@ -315,9 +315,9 @@ public final class TracerRenderer implements HudElement {
 
     private static void writeTracerOriginDelta(Minecraft mc, Camera cam, LocalPlayer player,
                                                float[] out) {
-        Vector3fc left = cam.leftVector();
-        Vector3fc up = cam.upVector();
-        Vector3fc forward = cam.forwardVector();
+        Vector3fc left = cam.getLeftVector();
+        Vector3fc up = cam.getUpVector();
+        Vector3fc forward = cam.getLookVector();
 
         out[0] = forward.x() * CROSSHAIR_FORWARD;
         out[1] = forward.y() * CROSSHAIR_FORWARD;

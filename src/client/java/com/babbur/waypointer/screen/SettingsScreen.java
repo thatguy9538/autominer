@@ -1621,7 +1621,7 @@ public final class SettingsScreen extends Screen {
         }
 
         @Override
-        protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             int cx = getX() + getWidth() / 2;
             int cy = getY() + getHeight() / 2;
             g.fill(cx - 2, cy - 2, cx + 2, cy + 2, isHoveredOrFocused() ? TEXT : ACCENT);

@@ -29,10 +29,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -83,8 +83,8 @@ import java.util.function.IntPredicate;
 public final class WaypointRenderer implements HudElement {
 
     /** Namespace/path for the Fabric HUD layer this renderer installs. */
-    private static final Identifier LABEL_HUD_ID =
-            Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "waypoint_labels");
+    private static final ResourceLocation LABEL_HUD_ID =
+            ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "waypoint_labels");
 
     /**
      * Baseline vertical lift (blocks) above the waypoint's bottom corner where

@@ -1,7 +1,10 @@
-net.minecraft.client.renderer.RenderType
-net.minecraft.client.renderer.RenderType$CompositeState
-net.minecraft.client.renderer.RenderType$CompositeState$CompositeStateBuilder
-net.minecraft.client.renderer.RenderPipelines
-net.minecraft.client.renderer.GameRenderer
-net.minecraft.client.gui.components.Checkbox
-net.minecraft.client.renderer.RenderStateShard
+net.minecraft.client.renderer.RenderStateShard$TextureStateShard
+net.minecraft.client.renderer.RenderStateShard$LineStateShard
+net.minecraft.client.renderer.RenderStateShard$EmptyTextureStateShard
+net.minecraft.client.renderer.RenderType$CompositeRenderType
+com.mojang.blaze3d.vertex.VertexConsumer
+net.minecraft.client.Camera
+net.minecraft.client.gui.components.AbstractWidget
+net.minecraft.client.gui.components.AbstractButton
+net.minecraft.client.gui.components.Button
+net.minecraft.client.gui.GuiGraphics

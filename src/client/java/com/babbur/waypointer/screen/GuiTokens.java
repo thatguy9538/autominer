@@ -90,7 +90,7 @@ public final class GuiTokens {
         }
 
         @Override
-        protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             int x1 = getX();
             int y1 = getY();
             boolean highlighted = active && isHoveredOrFocused();
@@ -118,7 +118,7 @@ public final class GuiTokens {
         }
 
         @Override
-        public void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             int x = getX();
             int y = getY();
             boolean highlighted = active && isHoveredOrFocused();

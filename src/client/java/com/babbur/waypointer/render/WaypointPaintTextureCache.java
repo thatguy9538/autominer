@@ -4,9 +4,9 @@ import com.babbur.waypointer.Waypointer;
 import com.babbur.waypointer.core.WaypointPaint;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -23,7 +23,7 @@ final class WaypointPaintTextureCache {
     private static final Map<WaypointPaint, Entry> CACHE =
             new LinkedHashMap<>(16, 0.75f, true);
 
-    record Entry(Identifier id, RenderType throughWalls, RenderType depthTested) {}
+    record Entry(ResourceLocation id, RenderType throughWalls, RenderType depthTested) {}
 
     private WaypointPaintTextureCache() {}
 
@@ -32,7 +32,7 @@ final class WaypointPaintTextureCache {
         if (cached != null) return cached;
 
         long sequence = SEQUENCE.incrementAndGet();
-        Identifier id = Identifier.fromNamespaceAndPath(
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
                 Waypointer.MOD_ID, "waypoint_paint_" + sequence);
         DynamicTexture texture = new DynamicTexture(
                 () -> "waypointer_paint_" + sequence,

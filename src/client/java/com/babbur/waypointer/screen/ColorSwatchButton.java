@@ -58,7 +58,7 @@ public final class ColorSwatchButton extends AbstractButton {
     }
 
     @Override
-    protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int x1 = getX();
         int y1 = getY();
         int x2 = x1 + getWidth();

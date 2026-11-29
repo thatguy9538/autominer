@@ -29,7 +29,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ public final class WaypointerKeybinds {
             UNBOUND_DEFAULT_KEY);
 
     private static final KeyMapping.Category CATEGORY =
-            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "main"));
+            KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath(Waypointer.MOD_ID, "main"));
     private static final Component HELP_CONVERT_SECRETS_FIRST = Component.translatable(
             "waypointer.input.edit_mode.convert_first")
             .withStyle(ChatFormatting.YELLOW);
