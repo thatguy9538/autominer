@@ -71,6 +71,7 @@ public final class Sticky {
 
     /** Every tick, before the game reads its keys. */
     public static void tick(MinecraftClient client) {
+        syncFocusPauseOption(client);
         if (latched.isEmpty()) return;
         if (client.player == null || !enabled) {
             releaseAll();
@@ -89,10 +90,16 @@ public final class Sticky {
         return enabled && mc.player != null && !(mc.currentScreen != null && releaseInMenus);
     }
 
-    /** True when keys are latched and Minecraft shouldn't pause because the window lost focus. */
+    /** True when Minecraft shouldn't open the pause menu because the window lost focus. */
     public static boolean blockFocusPause() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        return enabled && keepInBackground && !latched.isEmpty() && mc.player != null && !mc.isWindowFocused();
+        return keepInBackground && mc.player != null && !mc.isWindowFocused();
+    }
+
+    /** Minecraft's own "pause on lost focus" (F3+P): off while Keep holding is on. */
+    private static void syncFocusPauseOption(MinecraftClient client) {
+        if (client.options == null) return;
+        if (keepInBackground && client.options.pauseOnLostFocus) client.options.pauseOnLostFocus = false;
     }
 
     public static boolean isLatched(KeyBinding b) {

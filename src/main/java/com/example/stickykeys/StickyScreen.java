@@ -83,6 +83,7 @@ public class StickyScreen extends Screen {
         // keep holding while you're in another app
         button(left + w - kb, y, kb, toggle("Keep holding", Sticky.keepInBackground), () -> {
             Sticky.keepInBackground = !Sticky.keepInBackground;
+            if (!Sticky.keepInBackground && client != null) client.options.pauseOnLostFocus = true;
             Sticky.save();
         });
         backgroundRowY = y;
@@ -187,7 +188,7 @@ public class StickyScreen extends Screen {
         ctx.fill(left, backgroundRowY, left + w, backgroundRowY + 20, 0x40FFFFFF);
         ctx.drawTextWithShadow(textRenderer, Text.literal("Other apps").formatted(Formatting.BOLD),
                 left + 8, backgroundRowY + 6, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, "keep holding keys when you click out of Minecraft",
+        ctx.drawTextWithShadow(textRenderer, "no pause menu when you click out of Minecraft",
                 left + 80, backgroundRowY + 6, 0xFF9AA0A6);
 
         int visible = Math.max(1, (listBottom - listTop) / ROW_H);

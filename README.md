@@ -13,7 +13,7 @@ Open **Mod Menu > Sticky Keys > settings button** (you need [Mod Menu](https://m
   Rebind it right in the Sticky Keys screen (click the key button, press a key; Esc cancels, Backspace unbinds) or in Controls.
 * **Sticky Keys** ON/OFF button: the same switch.
 * **Release in menus**: let go of held keys when you open the inventory, chat, etc. (default ON).
-* **Other apps / Keep holding**: when you click into another app (or alt-tab) while keys are held, Minecraft doesn't open the pause menu, so your held keys keep working in the background (default ON). Pressing Esc yourself still pauses. Note: in singleplayer the game only keeps running if it isn't paused, which this takes care of.
+* **Other apps / Keep holding**: Minecraft never opens the pause menu when you click into another app (or alt-tab), so held keys keep working in the background (default ON). Pressing Esc yourself still pauses.
 * **Held keys HUD**: shows little green chips for the keys being held; choose where.
 * **Let go of all** (also bindable to a key) and **Make none sticky**.
 
