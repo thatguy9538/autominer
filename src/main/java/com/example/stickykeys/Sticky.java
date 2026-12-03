@@ -28,6 +28,8 @@ public final class Sticky {
     public static boolean enabled = true;
     /** Let go of everything when a menu (inventory, chat...) opens. */
     public static boolean releaseInMenus = true;
+    /** Keep latched keys held when you click into another app (don't open the pause menu then). */
+    public static boolean keepInBackground = true;
     public static boolean hud = true;
     /** 0 = top left, 1 = top right, 2 = bottom left, 3 = bottom right, 4 = above the hotbar. */
     public static int hudCorner = 4;
@@ -85,6 +87,12 @@ public final class Sticky {
     private static boolean holding() {
         MinecraftClient mc = MinecraftClient.getInstance();
         return enabled && mc.player != null && !(mc.currentScreen != null && releaseInMenus);
+    }
+
+    /** True when keys are latched and Minecraft shouldn't pause because the window lost focus. */
+    public static boolean blockFocusPause() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return enabled && keepInBackground && !latched.isEmpty() && mc.player != null && !mc.isWindowFocused();
     }
 
     public static boolean isLatched(KeyBinding b) {
@@ -148,6 +156,7 @@ public final class Sticky {
                 switch (k) {
                     case "enabled" -> enabled = v.equals("true");
                     case "releaseInMenus" -> releaseInMenus = v.equals("true");
+                    case "keepInBackground" -> keepInBackground = v.equals("true");
                     case "hud" -> hud = v.equals("true");
                     case "toggleKeyDefaulted" -> toggleKeyDefaulted = v.equals("true");
                     case "hudCorner" -> hudCorner = Math.floorMod(Integer.parseInt(v), 5);
@@ -164,7 +173,8 @@ public final class Sticky {
 
     public static void save() {
         if (configFile == null) return;
-        String s = "enabled=" + enabled + "\nreleaseInMenus=" + releaseInMenus + "\nhud=" + hud
+        String s = "enabled=" + enabled + "\nreleaseInMenus=" + releaseInMenus
+                + "\nkeepInBackground=" + keepInBackground + "\nhud=" + hud
                 + "\nhudCorner=" + hudCorner + "\ntoggleKeyDefaulted=" + toggleKeyDefaulted + "\nsticky=" + String.join(",", sticky) + "\n";
         try {
             Files.createDirectories(configFile.getParent());

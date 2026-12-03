@@ -33,7 +33,7 @@ public class StickyScreen extends Screen {
     private boolean listening = false;
     private int toggleKeyRowY = 0;
     private int scroll = 0;
-    private int left, w, listTop, listBottom;
+    private int left, w, listTop, listBottom, backgroundRowY;
 
     /** One line of the list: a category header (binding == null) or a binding. */
     private record Entry(String header, KeyBinding binding) {}
@@ -78,6 +78,14 @@ public class StickyScreen extends Screen {
         int kb = 120;
         button(left + w - kb, y, kb, keyText, () -> listening = !listening);
         toggleKeyRowY = y;
+        y += 24;
+
+        // keep holding while you're in another app
+        button(left + w - kb, y, kb, toggle("Keep holding", Sticky.keepInBackground), () -> {
+            Sticky.keepInBackground = !Sticky.keepInBackground;
+            Sticky.save();
+        });
+        backgroundRowY = y;
         y += 26;
 
         // search
@@ -176,6 +184,12 @@ public class StickyScreen extends Screen {
         // panel behind everything, rows drawn under their buttons
         ctx.fill(left - 6, 6, left + w + 6, height - 4, PANEL);
         ctx.fill(left - 6, 6, left + w + 6, 7, ACCENT);
+        ctx.fill(left, backgroundRowY, left + w, backgroundRowY + 20, 0x40FFFFFF);
+        ctx.drawTextWithShadow(textRenderer, Text.literal("Other apps").formatted(Formatting.BOLD),
+                left + 8, backgroundRowY + 6, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(textRenderer, "keep holding keys when you click out of Minecraft",
+                left + 80, backgroundRowY + 6, 0xFF9AA0A6);
+
         int visible = Math.max(1, (listBottom - listTop) / ROW_H);
         for (int i = 0; i < visible && scroll + i < entries.size(); i++) {
             Entry e = entries.get(scroll + i);
