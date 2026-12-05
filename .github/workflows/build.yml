@@ -1,0 +1,34 @@
+name: Build Freelook zoom
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build mod
+        run: chmod +x gradlew && ./gradlew --no-daemon remapJar --stacktrace --console=plain
+      - name: Check mixin targets in 1.21.10
+        if: always()
+        run: |
+          for jar in $(find ~/.gradle/caches .gradle -name '*.jar' 2>/dev/null | grep -i minecraft | grep -v sources); do
+            if unzip -l "$jar" 2>/dev/null | grep -q 'net/minecraft/client/MouseHandler.class'; then MC="$jar"; break; fi
+          done
+          echo "MCJAR $MC"
+          javap -p -cp "$MC" net.minecraft.client.MouseHandler | grep -i scroll
+          javap -p -cp "$MC" net.minecraft.client.Camera | grep -i "zoom\|setup\|move"
+          javap -p -cp "$MC" net.minecraft.client.renderer.GameRenderer | grep -i fov
+          javap -c -p -cp "$MC" net.minecraft.client.Camera | grep -n "getMaxZoom" || true
+      - name: Print jar into the log
+        run: |
+          J="$(ls build/libs/*.jar | grep -v -- '-sources\|-dev' | head -1)"
+          echo "JARNAME $(basename "$J")"
+          echo "JARSHA $(sha256sum "$J" | cut -d' ' -f1)"
+          base64 -w0 "$J" | fold -w 2000 | sed 's/^/JARB64 /'

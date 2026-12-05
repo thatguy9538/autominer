@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "freelook.freelook.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CameraMixin",
+    "EntityMixin",
+    "MouseHandlerMixin",
+    "CameraZoomMixin",
+    "GameRendererZoomMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
