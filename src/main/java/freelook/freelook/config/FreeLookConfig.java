@@ -21,6 +21,8 @@ public class FreeLookConfig {
     private boolean isBlocked = false;
     /** Scroll to zoom while freelooking (added in this build). */
     private boolean scrollZoom = true;
+    /** Third-person freelook camera goes through blocks instead of stopping at them. */
+    private boolean throughBlocks = true;
 
     private List<String> blockList = new ArrayList<>(List.of(
             "play.hypixel.net",
@@ -45,6 +47,14 @@ public class FreeLookConfig {
 
     public synchronized void setScrollZoom(boolean on) {
         this.scrollZoom = on;
+    }
+
+    public synchronized boolean isThroughBlocks() {
+        return throughBlocks;
+    }
+
+    public synchronized void setThroughBlocks(boolean on) {
+        this.throughBlocks = on;
     }
 
     public boolean isBlocked() {
@@ -94,6 +104,7 @@ public class FreeLookConfig {
         setToggle(false);
         setPerspective(3);
         setScrollZoom(true);
+        setThroughBlocks(true);
     }
 
     public void load() {
@@ -108,6 +119,7 @@ public class FreeLookConfig {
             setPerspective(obj.perspective);
             setToggle(obj.isToggle);
             setScrollZoom(obj.scrollZoom);
+            setThroughBlocks(obj.throughBlocks);
             blockList = obj.blockList != null ? new ArrayList<>(obj.blockList) : new ArrayList<>();
         } catch (Exception e) {
             FreeLookMod.LOGGER.error("Failed to read file {}", file.getName(), e);

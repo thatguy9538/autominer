@@ -66,6 +66,11 @@ public final class Zoom {
         return FreeLookMod.isFreeLooking ? distance : 1f;
     }
 
+    /** Should the freelook camera ignore blocks between it and you? */
+    public static boolean throughBlocks() {
+        return FreeLookMod.isFreeLooking && FreeLookMod.config.isThroughBlocks();
+    }
+
     /** Multiplier for the field of view in first person. */
     public static float fovMultiplier() {
         return FreeLookMod.isFreeLooking && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON ? fov : 1f;

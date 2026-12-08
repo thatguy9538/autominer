@@ -13,5 +13,8 @@
   "freelook.menu.add_ip": "Add",
   "freelook.menu.enter_ip": "Enter IP",
   "freelook.menu.zoom.on": "Scroll to zoom: ON",
-  "freelook.menu.zoom.off": "Scroll to zoom: OFF"
+  "freelook.menu.zoom.off": "Scroll to zoom: OFF",
+  "freelook.key.blocks": "Toggle camera through blocks",
+  "freelook.menu.blocks.on": "Camera through blocks: ON",
+  "freelook.menu.blocks.off": "Camera through blocks: OFF"
 }

@@ -29,6 +29,7 @@ public class FreeLookMod implements ClientModInitializer {
     private static CameraType lastPerspective;
     private KeyMapping freeLookKeyBind;
     private KeyMapping freeLookScreenKeyBind;
+    private KeyMapping throughBlocksKeyBind;
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath("freelook", "freelook"));
 
 
@@ -37,6 +38,7 @@ public class FreeLookMod implements ClientModInitializer {
         config.load();
         this.freeLookKeyBind = KeyBindingHelper.registerKeyBinding(new KeyMapping("freelook.key.activate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
         this.freeLookScreenKeyBind = KeyBindingHelper.registerKeyBinding(new KeyMapping("freelook.key.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY));
+        this.throughBlocksKeyBind = KeyBindingHelper.registerKeyBinding(new KeyMapping("freelook.key.blocks", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ServerData server = Minecraft.getInstance().getCurrentServer();
@@ -53,6 +55,14 @@ public class FreeLookMod implements ClientModInitializer {
     }
 
     private void onTickEnd(Minecraft client) {
+        while (throughBlocksKeyBind.consumeClick()) {
+            config.setThroughBlocks(!config.isThroughBlocks());
+            config.save();
+            if (client.player != null) {
+                client.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        config.isThroughBlocks() ? "freelook.menu.blocks.on" : "freelook.menu.blocks.off"), true);
+            }
+        }
         if (freeLookScreenKeyBind.isDown()) {
             Screen screen = new FreelookScreen();
             client.setScreen(screen);

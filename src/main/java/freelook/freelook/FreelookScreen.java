@@ -32,6 +32,10 @@ public class FreelookScreen extends Screen {
         return Component.translatable(config.isScrollZoom() ? "freelook.menu.zoom.on" : "freelook.menu.zoom.off");
     }
 
+    private @NotNull Component getBlocksText() {
+        return Component.translatable(config.isThroughBlocks() ? "freelook.menu.blocks.on" : "freelook.menu.blocks.off");
+    }
+
     @Override
     public void init() {
         config.load();
@@ -54,10 +58,14 @@ public class FreelookScreen extends Screen {
             config.setScrollZoom(!config.isScrollZoom());
             button.setMessage(getZoomText());
         }).bounds(centerX - 100, baseY + 2 * lineHeight, 200, 20).build());
+        this.addRenderableWidget(new Button.Builder(getBlocksText(), button -> {
+            config.setThroughBlocks(!config.isThroughBlocks());
+            button.setMessage(getBlocksText());
+        }).bounds(centerX - 100, baseY + 3 * lineHeight, 200, 20).build());
         this.addRenderableWidget(new Button.Builder(Component.translatable("freelook.menu.disabled_servers"), button -> {
             assert this.minecraft != null;
             this.minecraft.setScreen(new DisabledServerScreen(this));
-        }).bounds(centerX - 100, baseY + 3 * lineHeight, 200, 20).build());
+        }).bounds(centerX - 100, baseY + 4 * lineHeight, 200, 20).build());
 
 
     }
