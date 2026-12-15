@@ -62,8 +62,6 @@ public final class Combat {
     // ---- 1.3.0 movement state
     /** Smoothed velocity (blocks/tick) of each ghost, from how it moved between ticks. */
     private static final Map<Entity, Vec3d[]> motion = new java.util.WeakHashMap<>();
-    /** Ticks left of letting knockback play out, and the hurt time seen last tick. */
-    private static int knockbackTicks = 0, lastHurtTime = 0;
     /** Side-step direction while fighting (-1 left, +1 right, 0 none) and when to reconsider it. */
     private static int strafeSide = 0;
     private static long strafeUntil = 0;
@@ -87,14 +85,6 @@ public final class Combat {
         blacklist.values().removeIf(t -> t < now);
         Keys.tick(client);
 
-        // knockback (1.3.0): a fresh hit -> let go of the movement keys for a few ticks instead of
-        // fighting the push, then plan again from wherever we landed
-        if (p.hurtTime > lastHurtTime && p.hurtTime > 0) {
-            knockbackTicks = 4 + (int) (Math.random() * 3);
-            Keys.stopMoving(client);
-        }
-        lastHurtTime = p.hurtTime;
-
         if (GhostBotClient.mistArea && Area.left && roamGoal != Area.lastMistPos()) {
             setTarget(client, null);
             if (walker != null) walker.stop(client);
@@ -106,16 +96,7 @@ public final class Combat {
                 : bossStage ? ownBoss(client) : xpMobs(client);
         found = targets.size();
         trackMotion(targets);
-        if (knockbackTicks > 0) {
-            knockbackTicks--;
-            if (knockbackTicks == 0 && walker != null) walker.replan();
-            if (target != null && usable(client, target) && targets.contains(target)) {
-                // keep aiming and hitting while being pushed
-                HumanAim.lookAt(p, target, GhostBotClient.turnSpeed);
-                attack(client, p, p.getEyePos().distanceTo(aimPoint(target)), now);
-            }
-            return;
-        }
+
         if (!targets.isEmpty()) idleTicks = 0;
         boolean lostTarget = false;
         if (target != null && (!usable(client, target) || !targets.contains(target))) {
@@ -312,7 +293,6 @@ public final class Combat {
         blacklist.clear();
         KillPlan.clear();
         motion.clear();
-        knockbackTicks = 0;
         strafeSide = 0;
         Keys.releaseAll(client);
         HumanAim.reset();

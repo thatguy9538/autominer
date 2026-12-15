@@ -20,8 +20,6 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
     leaving reach of the current one.
   * Routes prefer open ground: jumps and drops cost more, walls and other players are avoided. Long path
     searches are spread over a few ticks so they never cause a lag spike.
-  * Knockback: when a ghost hits you it lets go of the keys for a few ticks, keeps aiming and hitting,
-    then re-plans from wherever it landed.
   * Human key timing: every key press/release waits 0-2 ticks, and taps are held at least 2 ticks.
 * **Kill queue:** the next ghosts are planned before the current one dies. Every quarter second it
   takes the (up to 7) ghosts quickest to reach and tries every order, picking the one that gets the most
