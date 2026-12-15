@@ -11,6 +11,17 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
   can't reach for 5 s.
 * When nothing is in sight, it heads to where it last saw ghosts, otherwise explores the parts of The Mist it hasn't
   checked for the longest time, so it covers the whole area instead of standing still.
+* **V5's pathfinding and camera (1.4.0, on by default):** ported to Java from V5 (GPL-3.0):
+  * Pathfinder: V5's "Swift" A* (from V5Loader's native C++): tick-based move costs (sprint 1/0.2806 ticks a
+    block, jumps 28+ ticks, drops by real fall time), big penalties for being within 6 blocks of a ledge or
+    wall so routes keep to open ground, and "avoid zones" after getting stuck. Runs a few ms per tick.
+  * Walker: holds W + sprint and steers with the camera, aiming at "look points" on a spline 1.1-3.5 blocks
+    ahead (shorter in bends), taking corners wide; the camera follows with a damped spring (velocity and
+    acceleration limits). Jumps steps just before them, small gaps and obstacles, never under low ceilings.
+    Stuck: jump at 0.5 s, look closer at 1.1 s, back up and re-plan at 2.2 s.
+  * Fight camera: V5's rotation controller: eased speed (slower for small corrections, warm-up at the
+    start), a curved approach in a random direction, and every turn rounded to your mouse-sensitivity step.
+  * `/gb pathing` and `/gb camera` switch back to Ghost Bot's own walker / HumanAim camera.
 * **Movement (1.3.0):**
   * Moves with W/A/D combinations toward where it's going while the camera is still turning (strafes,
     like a player) instead of turning first and then walking; sprints once the camera lines up. It never
@@ -32,7 +43,7 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
 Go down to The Mist and run `/gb start` (or bind
 "Start / stop Ghost Bot" in Controls). `/gb stop` stops and prints your stats.
 
-`/gb` shows status and all settings: `area` (all of The Mist, the default / leash only), `cps <5-15>`, `turn <100-800>` (camera speed, degrees per second),
+`/gb` shows status and all settings: `pathing` (V5 / Ghost Bot walker), `camera` (V5 / Ghost Bot fight camera), `area` (all of The Mist, the default / leash only), `cps <5-15>`, `turn <100-800>` (camera speed, degrees per second),
 `leash <10-80>` (blocks from the start spot, only used with `area` off), `here` (re-center the leash), `path <5-30>`,
 `button` (left click / right click for ability weapons), `hud`, `stats`. Saved in `config/ghostbot.txt`.
 
@@ -66,6 +77,11 @@ Tips: ghosts hit hard and drain your health fast at low gear, so wear good armor
 GPL-3.0 (see LICENSE). The fighting logic (target scoring, reach, path-finding hand-off, re-path and blacklist rules,
 attack timing jitter) is adapted from V5's CombatBot, https://github.com/V5-Client/V5 (GPL-3.0).
 Walking uses the route-planner from Auto Miner.
+The `v5` package (1.4.0) is ported from V5 by the V5 contributors (GPL-3.0): the pathfinder from V5Loader's
+`NativeSrc` (pathfinder.cpp, pathfinder_runtime_*.inl, common.hpp) and block flags from `NativeStateEncoder.kt`
+(https://github.com/V5-Client/V5Loader, commit 4e9dccc); the walker from `utils/pathfinder/PathSpline.js` and
+`PathWalker/PathRotations.js`, `PathJumps.js`, `PathRecovery.js`, `PathPrediction.js`, and the camera from
+`utils/player/Rotations.js` and `RotationGCD.js` (https://github.com/V5-Client/V5, commit 0f47059).
 Camera: WindMouse by Benjamin Land (GPL-3.0, https://ben.land/post/2021/04/25/windmouse-human-mouse-movement/);
 aim-point Gaussian constants, the lazy aim point, short stops and sensitivity snapping adapted from LiquidBounce
 (GPL-3.0, https://github.com/CCBlueX/LiquidBounce).

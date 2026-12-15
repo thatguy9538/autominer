@@ -65,7 +65,7 @@ public final class Combat {
     /** Too close: step back below this. */
     static final double HOLD_NEAR = 1.4;
 
-    private static Walker walker = null;
+    private static Mover walker = null;
     private static Vec3d pathTarget = null;
     private static long pathStartedAt = 0, nextAttackAt = 0;
     private static final Map<UUID, Long> blacklist = new HashMap<>();
@@ -156,7 +156,8 @@ public final class Combat {
 
     private static void engage(MinecraftClient client, ClientPlayerEntity p, Vec3d pos, double dist, double flat, long now) {
         state = State.FIGHTING;
-        HumanAim.lookAt(p, target, GhostBotClient.turnSpeed);
+        if (GhostBotClient.v5Camera) com.example.ghostbot.v5.V5Camera.track(p, target);
+        else HumanAim.lookAt(p, target, GhostBotClient.turnSpeed);
         Vec3d me = new Vec3d(p.getX(), p.getY(), p.getZ());
         boolean jump = p.isOnGround() && (pos.y - p.getY() > 1.5 || p.horizontalCollision);
 
@@ -181,6 +182,12 @@ public final class Combat {
 
     private static boolean closing = false, backing = false;
     static final double HOLD_START = 3.6, HOLD_STOP = 2.8;
+
+    /** V5's walker (pathfinder, spline, camera steering) or Ghost Bot's own, by setting. */
+    private static Mover newWalker(BlockPos to, double radius, Entity lookAt) {
+        if (GhostBotClient.v5Path) return com.example.ghostbot.v5.V5PathWalker.to(to, radius).lookingAt(lookAt);
+        return Walker.to(to, radius);
+    }
 
     /** Hit the target if it's in reach and the click is due (not while the ability item is out). */
     private static void attack(MinecraftClient client, ClientPlayerEntity p, double dist, long now) {
@@ -240,7 +247,7 @@ public final class Combat {
     private static void startPath(MinecraftClient client, Vec3d pos) {
         if (walker != null) walker.stop(client);
         stopKeys(client);
-        walker = Walker.to(BlockPos.ofFloored(pos), 2.5);
+        walker = newWalker(BlockPos.ofFloored(pos), 2.5, target);
         pathTarget = pos;
         pathStartedAt = System.currentTimeMillis();
         state = State.PATHING;
@@ -274,6 +281,7 @@ public final class Combat {
         closing = backing = false;
         Keys.releaseAll(client);
         HumanAim.reset();
+        com.example.ghostbot.v5.V5Camera.stop();
         setYaw = setPitch = Float.NaN;
     }
 
@@ -408,7 +416,7 @@ public final class Combat {
         }
         if (walker != null) walker.stop(client);
         stopKeys(client);
-        walker = Walker.to(BlockPos.ofFloored(roamGoal), 3.0);
+        walker = newWalker(BlockPos.ofFloored(roamGoal), 3.0, null);
         state = State.PATHING;
     }
 

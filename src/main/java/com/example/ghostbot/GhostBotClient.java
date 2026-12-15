@@ -51,6 +51,12 @@ public class GhostBotClient implements ClientModInitializer {
     public static int pathThreshold = 15;       // walk straight in closer than this, path-find further
     public static int leash = 30;               // only fight within this many blocks of where you started
     public static boolean rightClick = false;
+    /** 1.4.0: V5's pathfinder + path walker (true) or Ghost Bot's own walker (false). */
+    public static boolean v5Path = true;
+    /** 1.4.0: V5's combat camera (true) or Ghost Bot's own HumanAim (false). */
+    public static boolean v5Camera = true;
+    /** Rotation the bot itself applied since the last tick (V5 camera), so the failsafe ignores it. */
+    private static float botYaw = 0, botPitch = 0;
     /** true: fight anywhere in The Mist; false: only within the leash of the start spot. */
     public static boolean mistArea = true;
     public static boolean hud = true;
@@ -105,6 +111,19 @@ public class GhostBotClient implements ClientModInitializer {
                         ClientPlayerEntity p = MinecraftClient.getInstance().player;
                         if (p != null) leashCenter = new Vec3d(p.getX(), p.getY(), p.getZ());
                         say(MinecraftClient.getInstance(), "Leash centered here.");
+                        return 1;
+                    }))
+                    .then(ClientCommandManager.literal("pathing").executes(c -> {
+                        v5Path = !v5Path;
+                        save();
+                        Combat.stopMoving(MinecraftClient.getInstance());
+                        say(MinecraftClient.getInstance(), "Pathing: " + (v5Path ? "V5's pathfinder and walker" : "Ghost Bot's own walker") + ".");
+                        return 1;
+                    }))
+                    .then(ClientCommandManager.literal("camera").executes(c -> {
+                        v5Camera = !v5Camera;
+                        save();
+                        say(MinecraftClient.getInstance(), "Fight camera: " + (v5Camera ? "V5's rotations" : "Ghost Bot's own (HumanAim)") + ".");
                         return 1;
                     }))
                     .then(ClientCommandManager.literal("area").executes(c -> {
@@ -215,7 +234,8 @@ public class GhostBotClient implements ClientModInitializer {
             alarm(p);
             return;
         }
-        if (!Float.isNaN(lastYaw) && (Math.abs(MathHelper.wrapDegrees(p.getYaw() - lastYaw)) > 60 || Math.abs(p.getPitch() - lastPitch) > 45)) {
+        if (!Float.isNaN(lastYaw) && (Math.abs(MathHelper.wrapDegrees(p.getYaw() - lastYaw - botYaw)) > 60
+                || Math.abs(p.getPitch() - lastPitch - botPitch) > 45)) {
             stop(client, "Stopped: your camera was turned by something else (a staff check, or you moved the mouse).");
             alarm(p);
             return;
@@ -255,6 +275,13 @@ public class GhostBotClient implements ClientModInitializer {
     private static void remember(ClientPlayerEntity p) {
         lastYaw = p.getYaw();
         lastPitch = p.getPitch();
+        botYaw = botPitch = 0;
+    }
+
+    /** The bot turned the camera itself (V5 camera, every frame). */
+    public static void botTurned(float dYaw, float dPitch) {
+        botYaw += dYaw;
+        botPitch += dPitch;
     }
 
     private static void onChat(String s) {
@@ -371,8 +398,9 @@ public class GhostBotClient implements ClientModInitializer {
 
     private static void help(MinecraftClient c) {
         say(c, (running ? "Running: " + status : "Off") + ". " + cps + " CPS, turn " + turnSpeed + "/s, leash " + leash
-                + ", attack with " + (rightClick ? "right" : "left") + " click");
-        say(c, "/gb start | stop | stats | area | cps <5-15> | turn <100-800> | leash <10-80> | here"
+                + ", attack with " + (rightClick ? "right" : "left") + " click, pathing " + (v5Path ? "V5" : "Ghost Bot")
+                + ", camera " + (v5Camera ? "V5" : "Ghost Bot"));
+        say(c, "/gb start | stop | stats | area | pathing | camera | cps <5-15> | turn <100-800> | leash <10-80> | here"
                 + " | path <5-30> | button | ability | hud");
     }
 
@@ -406,6 +434,8 @@ public class GhostBotClient implements ClientModInitializer {
                         case "pathThreshold" -> pathThreshold = Math.max(5, Math.min(30, Integer.parseInt(v)));
                         case "leash" -> leash = Math.max(10, Math.min(80, Integer.parseInt(v)));
                         case "rightClick" -> rightClick = v.equals("true");
+                        case "v5Path" -> v5Path = v.equals("true");
+                        case "v5Camera" -> v5Camera = v.equals("true");
                         case "mistArea" -> mistArea = v.equals("true");
                         case "hud" -> hud = v.equals("true");
                         case "abilityItem" -> Ability.item = v;
@@ -428,7 +458,7 @@ public class GhostBotClient implements ClientModInitializer {
         try {
             Files.writeString(file(), "# Ghost Bot settings\ncps=" + cps
                     + "\nturnSpeed=" + turnSpeed + "\npathThreshold=" + pathThreshold + "\nleash=" + leash
-                    + "\nrightClick=" + rightClick + "\n# true = anywhere in The Mist, false = within the leash\nmistArea=" + mistArea
+                    + "\nrightClick=" + rightClick + "\nv5Path=" + v5Path + "\nv5Camera=" + v5Camera + "\n# true = anywhere in The Mist, false = within the leash\nmistArea=" + mistArea
                     + "\nhud=" + hud + "\n# right-click ability item (name, without colors; empty = none)\nabilityItem=" + Ability.item
                     + "\nabilityCooldownMs=" + Ability.cooldownMs + "\n# ALWAYS, LOWHP or GROUP\nabilityWhen=" + Ability.when + "\nabilityGroup=" + Ability.group
                     + "\nabilityHp=" + Ability.hpPercent + "\nabilityRange=" + Ability.range + "\n", StandardCharsets.UTF_8);
