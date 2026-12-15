@@ -86,13 +86,18 @@ public final class Combat {
                 : bossStage ? ownBoss(client) : xpMobs(client);
         found = targets.size();
         if (!targets.isEmpty()) idleTicks = 0;
+        boolean lostTarget = false;
         if (target != null && (!usable(client, target) || !targets.contains(target))) {
             boolean died = target instanceof LivingEntity le && (le.isDead() || le.getHealth() <= 0);
             if (died || (target.isRemoved() && now - lastHitAt < 1500)) kills++;
             setTarget(client, null);
+            lostTarget = true;
         }
+        // the kill queue: the next ghosts are already ordered before this one dies
+        if (!bossStage) KillPlan.update(p, target, targets, blacklist.keySet(), lostTarget || target == null);
         if (target == null) {
-            setTarget(client, best(p, targets, bossStage));
+            Entity next = bossStage ? null : KillPlan.next(targets, blacklist.keySet());
+            setTarget(client, next != null ? next : best(p, targets, bossStage));
             if (target == null) {
                 if (bossStage) {
                     // the boss may not be in range yet: walk to your "Spawned by" tag if you can see it
@@ -203,6 +208,7 @@ public final class Combat {
         roamGoal = null;
         idleTicks = 0;
         blacklist.clear();
+        KillPlan.clear();
         HumanAim.reset();
         setYaw = setPitch = Float.NaN;
     }

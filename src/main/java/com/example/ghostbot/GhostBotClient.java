@@ -338,6 +338,11 @@ public class GhostBotClient implements ClientModInitializer {
         lines.add("Ghost Bot");
         lines.add(status);
         lines.add("Target: " + Combat.describe(mc) + "  (" + Combat.found + " found)");
+        var q = KillPlan.queue();
+        if (!q.isEmpty() && mc.player != null) {
+            lines.add("Queue: " + q.size() + " ghost" + (q.size() == 1 ? "" : "s") + " planned, next "
+                    + String.format("%.1f", mc.player.distanceTo(q.get(0))) + " m away");
+        }
         if (mistArea) lines.add(Area.describe());
         if (!Ability.item.isEmpty()) lines.add("Ability: " + Ability.describe());
         double hours = Math.max(1.0 / 60, (System.currentTimeMillis() - startedAt) / 3600000.0);

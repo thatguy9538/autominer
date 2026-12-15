@@ -11,7 +11,10 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
   can't reach for 5 s.
 * When nothing is in sight, it heads to where it last saw ghosts, otherwise explores the parts of The Mist it hasn't
   checked for the longest time, so it covers the whole area instead of standing still.
-* Chains kills quickly: a ghost near the one you just killed is picked up almost immediately.
+* **Kill queue:** the next ghosts are planned before the current one dies. Every quarter second it
+  takes the (up to 7) ghosts quickest to reach and tries every order, picking the one that gets the most
+  kills soonest (walk time at sprint speed + camera turn time, starting from where the current fight ends).
+  When a ghost dies the bot goes straight for the next one in the queue. The HUD shows the queue.
 * Counts kills (and kills per hour), coins dropped and rare drops on the HUD and in `/gb stats`.
 
 ## Use
