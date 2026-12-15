@@ -59,6 +59,17 @@ public final class Combat {
     private static int idleTicks = 0;
     private static Vec3d roamGoal = null;
 
+    // ---- 1.3.0 movement state
+    /** Smoothed velocity (blocks/tick) of each ghost, from how it moved between ticks. */
+    private static final Map<Entity, Vec3d[]> motion = new java.util.WeakHashMap<>();
+    /** Ticks left of letting knockback play out, and the hurt time seen last tick. */
+    private static int knockbackTicks = 0, lastHurtTime = 0;
+    /** Side-step direction while fighting (-1 left, +1 right, 0 none) and when to reconsider it. */
+    private static int strafeSide = 0;
+    private static long strafeUntil = 0;
+    /** Ideal distance band to a ghost while attacking. */
+    static final double HOLD_FAR = 3.2, HOLD_NEAR = 2.0;
+
     private static Walker walker = null;
     private static Vec3d pathTarget = null;
     private static long pathStartedAt = 0, nextAttackAt = 0;
@@ -74,6 +85,15 @@ public final class Combat {
         ClientPlayerEntity p = client.player;
         long now = System.currentTimeMillis();
         blacklist.values().removeIf(t -> t < now);
+        Keys.tick(client);
+
+        // knockback (1.3.0): a fresh hit -> let go of the movement keys for a few ticks instead of
+        // fighting the push, then plan again from wherever we landed
+        if (p.hurtTime > lastHurtTime && p.hurtTime > 0) {
+            knockbackTicks = 4 + (int) (Math.random() * 3);
+            Keys.stopMoving(client);
+        }
+        lastHurtTime = p.hurtTime;
 
         if (GhostBotClient.mistArea && Area.left && roamGoal != Area.lastMistPos()) {
             setTarget(client, null);
@@ -85,6 +105,17 @@ public final class Combat {
         List<Entity> targets = (GhostBotClient.mistArea && Area.left) ? new ArrayList<>()
                 : bossStage ? ownBoss(client) : xpMobs(client);
         found = targets.size();
+        trackMotion(targets);
+        if (knockbackTicks > 0) {
+            knockbackTicks--;
+            if (knockbackTicks == 0 && walker != null) walker.replan();
+            if (target != null && usable(client, target) && targets.contains(target)) {
+                // keep aiming and hitting while being pushed
+                HumanAim.lookAt(p, target, GhostBotClient.turnSpeed);
+                attack(client, p, p.getEyePos().distanceTo(aimPoint(target)), now);
+            }
+            return;
+        }
         if (!targets.isEmpty()) idleTicks = 0;
         boolean lostTarget = false;
         if (target != null && (!usable(client, target) || !targets.contains(target))) {
@@ -119,7 +150,7 @@ public final class Combat {
         if (state == State.PATHING && walker != null) {
             // follow the path; re-plan if the target ran 7+ blocks from where we were heading
             if (now - pathStartedAt >= REPATH_DELAY_MS && pathTarget != null && flatDist(pos, pathTarget) >= REPATH_DISTANCE) {
-                startPath(client, pos);
+                startPath(client, lead(target, flat));
                 return;
             }
             Walker.Result r = walker.tick(client);
@@ -139,7 +170,7 @@ public final class Combat {
 
         int threshold = GhostBotClient.pathThreshold + (state == State.FIGHTING ? 2 : 0);
         if (flat > threshold || (dist > ATTACK_REACH && !p.canSee(target))) {
-            startPath(client, pos);
+            startPath(client, lead(target, flat));            // path to where it's heading
             return;
         }
         engage(client, p, pos, dist, flat, now);
@@ -148,19 +179,52 @@ public final class Combat {
     private static void engage(MinecraftClient client, ClientPlayerEntity p, Vec3d pos, double dist, double flat, long now) {
         state = State.FIGHTING;
         HumanAim.lookAt(p, target, GhostBotClient.turnSpeed);
-        GameOptions o = client.options;
-        // only walk once you're actually facing the mob: walking while the camera is still turning
-        // makes you run circles around it
-        double toYaw = Math.toDegrees(Math.atan2(pos.z - p.getZ(), pos.x - p.getX())) - 90.0;
-        float facing = Math.abs(MathHelper.wrapDegrees((float) toYaw - p.getYaw()));
-        boolean walk = flat > 2.8 && facing < 35f;
-        boolean sprint = walk && facing < 15f && flat > 4.5;
-        o.forwardKey.setPressed(walk);
-        o.sprintKey.setPressed(sprint);
-        o.backKey.setPressed(false);
-        o.jumpKey.setPressed(p.isOnGround() && walk && (pos.y - p.getY() > 1.5 || p.horizontalCollision));
+        Vec3d me = new Vec3d(p.getX(), p.getY(), p.getZ());
+        boolean jump = p.isOnGround() && (pos.y - p.getY() > 1.5 || p.horizontalCollision);
 
-        // attack (not while the ability item is in your hand)
+        float moveYaw = Float.NaN;
+        boolean sprint = false;
+        if (flat > HOLD_FAR) {
+            // head it off (1.3.0): walk to where the ghost will be when we get there, not where it is
+            double lead = Math.min(1.5, flat / KillPlan.SPEED) * 20.0;          // ticks
+            Vec3d go = pos.add(velocity(target).multiply(lead));
+            moveYaw = yawTo(me, go);
+            sprint = flat > 4.5;
+        } else if (flat < HOLD_NEAR) {
+            moveYaw = yawTo(pos, me);                                        // a little too close: back off
+        } else {
+            // in the band: first drift toward the next ghost in the queue if we can without
+            // leaving reach of this one, else side-step now and then so knockback and its moving
+            // don't push it out of reach
+            Entity next = KillPlan.queue().isEmpty() ? null : KillPlan.queue().get(0);
+            if (next != null) {
+                Vec3d np = pos(next);
+                float toNext = yawTo(me, np);
+                double rad = Math.toRadians(toNext);
+                Vec3d step = me.add(-Math.sin(rad) * 0.6, 0, Math.cos(rad) * 0.6);
+                if (flatDist(step, pos) <= ATTACK_REACH - 0.6 && safeGround(client, step)) moveYaw = toNext;
+            }
+            if (Float.isNaN(moveYaw)) {
+                if (now > strafeUntil) {
+                    double r = Math.random();
+                    strafeSide = r < 0.35 ? -1 : r < 0.70 ? 1 : 0;
+                    strafeUntil = now + 700 + (long) (Math.random() * 1100);
+                }
+                if (strafeSide != 0) {
+                    float side = yawTo(me, pos) + 90f * strafeSide;
+                    double rad = Math.toRadians(side);
+                    Vec3d step = me.add(-Math.sin(rad) * 0.8, 0, Math.cos(rad) * 0.8);
+                    if (safeGround(client, step)) moveYaw = side;
+                    else strafeSide = -strafeSide;
+                }
+            }
+        }
+        Keys.move(client, p, moveYaw, sprint, jump);
+        attack(client, p, dist, now);
+    }
+
+    /** Hit the target if it's in reach and the click is due (not while the ability item is out). */
+    private static void attack(MinecraftClient client, ClientPlayerEntity p, double dist, long now) {
         if (Ability.busy() || dist > ATTACK_REACH + 0.35 || now < nextAttackAt) return;
         boolean onTarget = client.crosshairTarget instanceof EntityHitResult eh && eh.getEntity() == target;
         if (GhostBotClient.rightClick) {
@@ -174,6 +238,44 @@ public final class Combat {
         lastHitAt = now;
         double jitter = 0.82 + Math.random() * 0.36;
         nextAttackAt = now + Math.round(1000.0 / GhostBotClient.cps * jitter);
+    }
+
+    /** Smoothed per-tick velocity of every ghost in sight. */
+    private static void trackMotion(List<Entity> ghosts) {
+        for (Entity e : ghosts) {
+            Vec3d now = pos(e);
+            Vec3d[] m = motion.get(e);
+            if (m == null) {
+                motion.put(e, new Vec3d[]{now, Vec3d.ZERO});
+            } else {
+                Vec3d v = now.subtract(m[0]);
+                if (v.lengthSquared() > 1.0) v = Vec3d.ZERO;                 // teleported/respawned
+                m[1] = m[1].multiply(0.6).add(v.multiply(0.4));
+                m[0] = now;
+            }
+        }
+    }
+
+    /** Where a ghost will be by the time we've walked to it (at most 2 s ahead). */
+    static Vec3d lead(Entity e, double flat) {
+        double ticks = Math.min(2.0, flat / KillPlan.SPEED) * 20.0;
+        return pos(e).add(velocity(e).multiply(ticks));
+    }
+
+    static Vec3d velocity(Entity e) {
+        Vec3d[] m = motion.get(e);
+        return m == null ? Vec3d.ZERO : new Vec3d(m[1].x, 0, m[1].z);
+    }
+
+    private static float yawTo(Vec3d from, Vec3d to) {
+        return (float) (Math.toDegrees(Math.atan2(to.z - from.z, to.x - from.x)) - 90.0);
+    }
+
+    /** Is there floor under this spot (no stepping off a ledge while side-stepping)? */
+    private static boolean safeGround(MinecraftClient client, Vec3d at) {
+        PathSearch.World w = Walker.worldView(client.world);
+        int x = MathHelper.floor(at.x), y = MathHelper.floor(at.y + 0.2), z = MathHelper.floor(at.z);
+        return PathSearch.walkable(w, new PathSearch.Pos(x, y, z));
     }
 
     private static void startPath(MinecraftClient client, Vec3d pos) {
@@ -198,7 +300,7 @@ public final class Combat {
     public static void stopMoving(MinecraftClient client) {
         if (walker != null) walker.stop(client);
         walker = null;
-        stopKeys(client);
+        Keys.releaseAll(client);                 // paused / idle: let go now (the bot's tick may not run)
         state = State.IDLE;
     }
 
@@ -209,15 +311,16 @@ public final class Combat {
         idleTicks = 0;
         blacklist.clear();
         KillPlan.clear();
+        motion.clear();
+        knockbackTicks = 0;
+        strafeSide = 0;
+        Keys.releaseAll(client);
         HumanAim.reset();
         setYaw = setPitch = Float.NaN;
     }
 
     private static void stopKeys(MinecraftClient client) {
-        GameOptions o = client.options;
-        o.forwardKey.setPressed(false);
-        o.sprintKey.setPressed(false);
-        o.jumpKey.setPressed(false);
+        Keys.stopMoving(client);
     }
 
     // ------------------------------------------------------------------ choosing targets

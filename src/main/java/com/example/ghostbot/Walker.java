@@ -21,6 +21,8 @@ public class Walker implements Mover {
     public enum Result { WALKING, ARRIVED, FAILED }
 
     private static final int MAX_NODES = 25_000;
+    /** Positions the search may look at per tick (1.3.0: a long search is spread over a few ticks). */
+    private static final int NODES_PER_TICK = 3_000;
     /** Re-plans in a row that didn't get us any closer before giving up. */
     private static final int MAX_NO_PROGRESS = 6;
     /** How many nodes ahead it may steer straight toward when the way is clear. */
@@ -37,6 +39,7 @@ public class Walker implements Mover {
     private boolean strafeLeft = false;
     private double lastX, lastZ, lastY;
     private boolean holdingKeys = false;
+    private PathSearch.Search search = null;
 
     public Walker(Predicate<BlockPos> goal, BlockPos toward) {
         this.goal = goal;
@@ -67,26 +70,24 @@ public class Walker implements Mover {
         // stuck: wiggle sideways and jump for a moment, then plan again from wherever we ended up
         if (unstuck > 0) {
             unstuck--;
-            o.forwardKey.setPressed(unstuck > 5);
-            o.backKey.setPressed(unstuck <= 5);
-            (strafeLeft ? o.leftKey : o.rightKey).setPressed(true);
-            o.jumpKey.setPressed(player.isOnGround());
-            o.sprintKey.setPressed(false);
+            // forward-and-sideways, then back-and-sideways, hopping
+            float side = strafeLeft ? -1f : 1f;
+            float dir = player.getYaw() + (unstuck > 5 ? 50f * side : 180f - 50f * side);
+            Keys.move(client, player, dir, false, player.isOnGround());
             holdingKeys = true;
             if (unstuck == 0) {
-                o.leftKey.setPressed(false);
-                o.rightKey.setPressed(false);
-                o.backKey.setPressed(false);
+                Keys.stopMoving(client);
                 path = null;
+                search = null;
             }
             return Result.WALKING;
         }
 
         // plan when there's no path, when a partial path is nearly used up (so we don't stop),
         // or when something now blocks the next few steps
-        boolean replan = path == null || index >= path.size()
+        boolean replan = search == null && (path == null || index >= path.size()
                 || (partial && path.size() - index < 4)
-                || (ticks % 10 == 0 && blocked(view));
+                || (ticks % 10 == 0 && blocked(view)));
         if (replan) {
             double d = Math.sqrt(feet.getSquaredDistance(toward));
             if (path != null) {
@@ -98,13 +99,26 @@ public class Walker implements Mover {
                 }
             }
             bestDist = Math.min(bestDist, d);
-            path = PathSearch.find(view, toPos(feet), p -> goal.test(toBlock(p)), toPos(toward), MAX_NODES);
-            index = 0;
-            if (path == null || path.isEmpty()) {
-                stop(client);
-                return Result.FAILED;
+            search = new PathSearch.Search(view, toPos(feet), p -> goal.test(toBlock(p)), toPos(toward), MAX_NODES);
+        }
+        if (search != null) {
+            if (!search.step(NODES_PER_TICK)) {
+                // still searching: keep walking the old path if there is one, else wait a tick
+                if (path == null || index >= path.size()) {
+                    Keys.stopMoving(client);
+                    return Result.WALKING;
+                }
+            } else {
+                List<PathSearch.Pos> found = search.result();
+                search = null;
+                if (found == null || found.isEmpty()) {
+                    stop(client);
+                    return Result.FAILED;
+                }
+                path = found;
+                index = 0;
+                partial = !goal.test(toBlock(path.get(path.size() - 1)));
             }
-            partial = !goal.test(toBlock(path.get(path.size() - 1)));
         }
 
         // skip nodes we've already reached (or overshot)
@@ -146,13 +160,12 @@ public class Walker implements Mover {
         boolean levelAhead = next.y() == level && Math.abs(player.getY() - level) < 0.6;
 
         double ndx = next.x() + 0.5 - player.getX(), ndz = next.z() + 0.5 - player.getZ();
-        boolean facing = Math.abs(diff) < 45f;
         boolean needJump = player.isOnGround()
                 && ((next.y() > player.getY() + 0.4 && ndx * ndx + ndz * ndz < 1.8 * 1.8)
-                || (player.horizontalCollision && facing));
-        o.forwardKey.setPressed(facing);
-        o.sprintKey.setPressed(facing && Math.abs(diff) < 20f && !nearEnd && levelAhead);
-        o.jumpKey.setPressed(needJump);
+                || player.horizontalCollision);
+        // 1.3.0: walk toward the steering point with W/A/S/D while the camera is still turning
+        // (no stop-turn-go); Keys only sprints once the camera points the way we're going
+        Keys.move(client, player, targetYaw, !nearEnd && levelAhead, needJump);
         holdingKeys = true;
 
         // stuck? wiggle free, then re-plan
@@ -172,6 +185,13 @@ public class Walker implements Mover {
             }
         }
         return Result.WALKING;
+    }
+
+    /** Throw the path away and plan again from wherever we are now (after knockback). */
+    public void replan() {
+        path = null;
+        search = null;
+        stuckTicks = 0;
     }
 
     /** Is any of the next few path nodes no longer walkable (a block appeared, a door closed...)? */
@@ -205,16 +225,10 @@ public class Walker implements Mover {
     @Override
     public void stop(MinecraftClient client) {
         if (holdingKeys) {
-            GameOptions o = client.options;
-            o.forwardKey.setPressed(false);
-            o.backKey.setPressed(false);
-            o.leftKey.setPressed(false);
-            o.rightKey.setPressed(false);
-            o.sprintKey.setPressed(false);
-            o.jumpKey.setPressed(false);
-            KeyBinding.updatePressedStates();
+            Keys.stopMoving(client);
             holdingKeys = false;
         }
+        search = null;
     }
 
     public static BlockPos feet(ClientPlayerEntity player) {
@@ -231,8 +245,24 @@ public class Walker implements Mover {
 
     /** The real world, as the search sees it. */
     static PathSearch.World worldView(ClientWorld world) {
+        // other players (1.3.0): walking through them bumps you, so routes go around them
+        java.util.List<double[]> others = new java.util.ArrayList<>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        for (var pl : world.getPlayers()) {
+            if (pl == mc.player) continue;
+            others.add(new double[]{pl.getX(), pl.getY(), pl.getZ()});
+        }
         return new PathSearch.World() {
             final BlockPos.Mutable m = new BlockPos.Mutable();
+
+            @Override
+            public double extraCost(int x, int y, int z) {
+                for (double[] o : others) {
+                    double dx = x + 0.5 - o[0], dz = z + 0.5 - o[2];
+                    if (dx * dx + dz * dz < 2.25 && Math.abs(y - o[1]) < 2) return 2.0;
+                }
+                return 0;
+            }
 
             private boolean loaded(int x, int z) {
                 return world.getChunkManager().isChunkLoaded(x >> 4, z >> 4);

@@ -25,6 +25,11 @@ public final class PathSearch {
 
         /** Lava, fire, cactus...: never walk in or onto it. */
         boolean dangerous(int x, int y, int z);
+
+        /** Extra cost for standing here (1.3.0: other players nearby). */
+        default double extraCost(int x, int y, int z) {
+            return 0;
+        }
     }
 
     public record Pos(int x, int y, int z) {
@@ -72,38 +77,100 @@ public final class PathSearch {
      * if that wouldn't get any closer. The returned list excludes the start.
      */
     public static List<Pos> find(World w, Pos start, Predicate<Pos> goal, Pos toward, int maxNodes) {
-        PriorityQueue<Node> open = new PriorityQueue<>();
-        Map<Pos, Double> best = new HashMap<>();
-        Node first = new Node(start, 0, h(start, toward), null);
-        open.add(first);
-        best.put(start, 0.0);
-        Node closest = first;
-        double closestH = h(start, toward);
-        int expanded = 0;
+        Search s = new Search(w, start, goal, toward, maxNodes);
+        while (!s.step(Integer.MAX_VALUE)) {
+        }
+        return s.result();
+    }
 
-        while (!open.isEmpty() && expanded < maxNodes) {
-            Node n = open.poll();
-            if (n.g > best.getOrDefault(n.pos, Double.MAX_VALUE)) continue;   // stale entry
-            if (goal.test(n.pos)) return build(n);
-            expanded++;
-            double nh = h(n.pos, toward);
-            if (nh < closestH) {
-                closest = n;
-                closestH = nh;
-            }
-            for (int[] d : DIRS) {
-                boolean diag = d[0] != 0 && d[1] != 0;
-                Move m = move(w, n.pos, d[0], d[1], diag);
-                if (m == null) continue;
-                double g = n.g + m.cost + edgePenalty(w, m.to);
-                if (g < best.getOrDefault(m.to, Double.MAX_VALUE)) {
-                    best.put(m.to, g);
-                    open.add(new Node(m.to, g, g + h(m.to, toward), n));
+    /**
+     * A search that can be run a slice at a time (1.3.0): {@link #step(int)} expands at most that
+     * many positions and returns true once it's finished, so a long search is spread over several
+     * ticks instead of freezing one frame.
+     */
+    public static final class Search {
+        private final World w;
+        private final Predicate<Pos> goal;
+        private final Pos toward;
+        private final int maxNodes;
+        private final PriorityQueue<Node> open = new PriorityQueue<>();
+        private final Map<Pos, Double> best = new HashMap<>();
+        private final Node first;
+        private Node closest, found;
+        private double closestH;
+        private int expanded = 0;
+        private boolean done = false;
+
+        public Search(World w, Pos start, Predicate<Pos> goal, Pos toward, int maxNodes) {
+            this.w = w;
+            this.goal = goal;
+            this.toward = toward;
+            this.maxNodes = maxNodes;
+            first = new Node(start, 0, h(start, toward), null);
+            open.add(first);
+            best.put(start, 0.0);
+            closest = first;
+            closestH = h(start, toward);
+        }
+
+        public boolean done() {
+            return done;
+        }
+
+        public boolean step(int budget) {
+            int n0 = 0;
+            while (!done && n0 < budget) {
+                if (open.isEmpty() || expanded >= maxNodes) {
+                    done = true;
+                    break;
+                }
+                Node n = open.poll();
+                if (n.g > best.getOrDefault(n.pos, Double.MAX_VALUE)) continue;   // stale entry
+                if (goal.test(n.pos)) {
+                    found = n;
+                    done = true;
+                    break;
+                }
+                expanded++;
+                n0++;
+                double nh = h(n.pos, toward);
+                if (nh < closestH) {
+                    closest = n;
+                    closestH = nh;
+                }
+                for (int[] d : DIRS) {
+                    boolean diag = d[0] != 0 && d[1] != 0;
+                    Move m = move(w, n.pos, d[0], d[1], diag);
+                    if (m == null) continue;
+                    double g = n.g + m.cost + edgePenalty(w, m.to) + wallPenalty(w, m.to) + w.extraCost(m.to.x, m.to.y, m.to.z);
+                    if (g < best.getOrDefault(m.to, Double.MAX_VALUE)) {
+                        best.put(m.to, g);
+                        open.add(new Node(m.to, g, g + h(m.to, toward), n));
+                    }
                 }
             }
+            return done;
         }
-        if (closest == first) return null;
-        return build(closest);
+
+        /** The path (or partial path), once {@link #done()}; null if none. */
+        public List<Pos> result() {
+            if (found != null) return build(found);
+            if (closest == first) return null;
+            return build(closest);
+        }
+    }
+
+    /**
+     * 1.3.0: a little extra cost next to walls (at feet or head height), so routes keep to open
+     * ground where the player can't snag on a corner.
+     */
+    private static double wallPenalty(World w, Pos p) {
+        int walls = 0;
+        for (int[] d : CARDINAL) {
+            int x = p.x + d[0], z = p.z + d[1];
+            if (!w.passable(x, p.y, z) || !w.passable(x, p.y + 1, z)) walls++;
+        }
+        return Math.min(walls, 3) * 0.25;
     }
 
     private record Move(Pos to, double cost) {}
@@ -120,13 +187,13 @@ public final class PathSearch {
 
         // jump up one block (straight moves only): need room above our head
         Pos up = p.add(dx, 1, dz);
-        if (!diag && w.passable(p.x, p.y + 2, p.z) && walkable(w, up)) return new Move(up, base + 0.8);
+        if (!diag && w.passable(p.x, p.y + 2, p.z) && walkable(w, up)) return new Move(up, base + 1.6);          // jumps are slow and miss often
 
         // drop down: the column in front must be clear down to the landing spot
         if (!w.passable(flat.x, flat.y, flat.z) || !w.passable(flat.x, flat.y + 1, flat.z)) return null;
         for (int drop = 1; drop <= MAX_DROP; drop++) {
             Pos down = p.add(dx, -drop, dz);
-            if (walkable(w, down)) return new Move(down, base + 0.3 * drop);
+            if (walkable(w, down)) return new Move(down, base + 0.6 * drop);
             if (!w.passable(down.x, down.y, down.z)) return null;   // hit something that isn't a floor
         }
         return null;

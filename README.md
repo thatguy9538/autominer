@@ -11,6 +11,18 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
   can't reach for 5 s.
 * When nothing is in sight, it heads to where it last saw ghosts, otherwise explores the parts of The Mist it hasn't
   checked for the longest time, so it covers the whole area instead of standing still.
+* **Movement (1.3.0):**
+  * Moves with W/A/S/D combinations toward where it's going while the camera is still turning (strafes,
+    like a player) instead of turning first and then walking; sprints once the camera lines up.
+  * Leads moving ghosts: walks (and path-finds) to where the ghost will be when it gets there.
+  * Holds 2-3 blocks from the ghost while hitting: backs off if too close, side-steps now and then
+    (only onto solid floor), and drifts toward the next ghost in the queue when it can do that without
+    leaving reach of the current one.
+  * Routes prefer open ground: jumps and drops cost more, walls and other players are avoided. Long path
+    searches are spread over a few ticks so they never cause a lag spike.
+  * Knockback: when a ghost hits you it lets go of the keys for a few ticks, keeps aiming and hitting,
+    then re-plans from wherever it landed.
+  * Human key timing: every key press/release waits 0-2 ticks, and taps are held at least 2 ticks.
 * **Kill queue:** the next ghosts are planned before the current one dies. Every quarter second it
   takes the (up to 7) ghosts quickest to reach and tries every order, picking the one that gets the most
   kills soonest (walk time at sprint speed + camera turn time, starting from where the current fight ends).
