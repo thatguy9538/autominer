@@ -12,12 +12,13 @@ creepers; they drop Sorrow, Volta, Plasma, Ghostly Boots, Bag of Cash and coins,
 * When nothing is in sight, it heads to where it last saw ghosts, otherwise explores the parts of The Mist it hasn't
   checked for the longest time, so it covers the whole area instead of standing still.
 * **Movement (1.3.0):**
-  * Moves with W/A/S/D combinations toward where it's going while the camera is still turning (strafes,
-    like a player) instead of turning first and then walking; sprints once the camera lines up.
-  * Leads moving ghosts: walks (and path-finds) to where the ghost will be when it gets there.
-  * Holds 2-3 blocks from the ghost while hitting: backs off if too close, side-steps now and then
-    (only onto solid floor), and drifts toward the next ghost in the queue when it can do that without
-    leaving reach of the current one.
+  * Moves with W/A/D combinations toward where it's going while the camera is still turning (strafes,
+    like a player) instead of turning first and then walking; sprints once the camera lines up. It never
+    walks sideways-backwards (it lets the camera come round first), and keys don't flicker while turning.
+  * Leads moving ghosts that are far away: walks (and path-finds) to where the ghost will be when it gets there.
+  * Holds its distance while hitting: closes in to about 2.8 blocks, then stays put until the ghost is
+    more than 3.6 blocks away (no twitching at every push), and only steps straight back if a ghost is
+    right on top of you.
   * Routes prefer open ground: jumps and drops cost more, walls and other players are avoided. Long path
     searches are spread over a few ticks so they never cause a lag spike.
   * Human key timing: every key press/release waits 0-2 ticks, and taps are held at least 2 ticks.

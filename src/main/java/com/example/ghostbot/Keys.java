@@ -17,7 +17,8 @@ import java.util.Random;
  * go in the world and presses the W/A/S/D combination that goes closest to it for where the camera
  * points right now, like a player who strafes towards something while still turning to it. W+A
  * goes 45° left of the camera, A alone 90° left, and so on. Sprint only works with W held and
- * pointing near the way you're going.
+ * pointing near the way you're going. 1.3.2: no walking sideways-backwards (it waits for the camera
+ * instead), S only for straight back, and 12° of hysteresis so keys don't flicker while turning.
  *
  * <p><b>Human key timing.</b> A person doesn't press or let go of a key the instant they decide to:
  * each change of a key waits 0, 1 or 2 ticks (mostly 0–1, presses a bit slower than releases), and
@@ -38,6 +39,8 @@ public final class Keys {
     }
 
     private static final Map<KeyBinding, State> STATES = new IdentityHashMap<>();
+    /** The direction keys chosen last time (for the hysteresis in {@link #move}). */
+    private static boolean forward, left, right, wasMoving;
     private static int now = 0;
 
     /** Applies key changes whose delay is up. Called once per tick before the bot decides anything. */
@@ -84,11 +87,24 @@ public final class Keys {
         if (!Float.isNaN(yaw)) {
             rel = MathHelper.wrapDegrees(yaw - p.getYaw());           // 0 ahead, -90 left, +90 right
             float a = Math.abs(rel);
-            f = a < 67.5f;
-            b = a > 112.5f;
-            l = rel < -22.5f && rel > -157.5f;
-            r = rel > 22.5f && rel < 157.5f;
+            // 1.3.2: never walk backwards or sideways-backwards toward something: when it's more
+            // than ~100° away, stand and let the camera come round first
+            if (a < (wasMoving ? 105f : 95f)) {
+                // hysteresis: a key stays as it is until the angle is 12° past its boundary, so a
+                // camera that's still turning doesn't make W/A/D flicker every tick
+                float h = 12f;
+                f = a < (forward ? 67.5f + h : 67.5f - h) || a < 45f;
+                l = rel < (left ? -22.5f + h : -22.5f - h);
+                r = rel > (right ? 22.5f - h : 22.5f + h);
+                if (!f && !l && !r) f = true;
+            } else if (a > 150f) {
+                b = true;                                    // straight back (stepping away from a ghost you face)
+            }
         }
+        forward = f;
+        left = l;
+        right = r;
+        wasMoving = f || l || r || b;
         set(o.forwardKey, f);
         set(o.backKey, b);
         set(o.leftKey, l);

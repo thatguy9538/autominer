@@ -62,11 +62,8 @@ public final class Combat {
     // ---- 1.3.0 movement state
     /** Smoothed velocity (blocks/tick) of each ghost, from how it moved between ticks. */
     private static final Map<Entity, Vec3d[]> motion = new java.util.WeakHashMap<>();
-    /** Side-step direction while fighting (-1 left, +1 right, 0 none) and when to reconsider it. */
-    private static int strafeSide = 0;
-    private static long strafeUntil = 0;
-    /** Ideal distance band to a ghost while attacking. */
-    static final double HOLD_FAR = 3.2, HOLD_NEAR = 2.0;
+    /** Too close: step back below this. */
+    static final double HOLD_NEAR = 1.4;
 
     private static Walker walker = null;
     private static Vec3d pathTarget = null;
@@ -163,46 +160,27 @@ public final class Combat {
         Vec3d me = new Vec3d(p.getX(), p.getY(), p.getZ());
         boolean jump = p.isOnGround() && (pos.y - p.getY() > 1.5 || p.horizontalCollision);
 
+        // 1.3.2: committed spacing with a dead zone. Close in until 2.8 blocks, stay put between
+        // 2.8 and 3.6 (no reacting to every little push), only step back if it's right on top of you.
+        if (closing ? flat <= HOLD_STOP : flat > HOLD_START) closing = !closing;
+        if (backing ? flat >= 2.0 : flat < HOLD_NEAR) backing = !backing;
+
         float moveYaw = Float.NaN;
         boolean sprint = false;
-        if (flat > HOLD_FAR) {
-            // head it off (1.3.0): walk to where the ghost will be when we get there, not where it is
-            double lead = Math.min(1.5, flat / KillPlan.SPEED) * 20.0;          // ticks
-            Vec3d go = pos.add(velocity(target).multiply(lead));
+        if (closing) {
+            // lead only far-off ghosts, and only by their smoothed walking speed
+            Vec3d go = flat > 6 ? pos.add(velocity(target).multiply(Math.min(1.0, flat / KillPlan.SPEED) * 20.0)) : pos;
             moveYaw = yawTo(me, go);
             sprint = flat > 4.5;
-        } else if (flat < HOLD_NEAR) {
-            moveYaw = yawTo(pos, me);                                        // a little too close: back off
-        } else {
-            // in the band: first drift toward the next ghost in the queue if we can without
-            // leaving reach of this one, else side-step now and then so knockback and its moving
-            // don't push it out of reach
-            Entity next = KillPlan.queue().isEmpty() ? null : KillPlan.queue().get(0);
-            if (next != null) {
-                Vec3d np = pos(next);
-                float toNext = yawTo(me, np);
-                double rad = Math.toRadians(toNext);
-                Vec3d step = me.add(-Math.sin(rad) * 0.6, 0, Math.cos(rad) * 0.6);
-                if (flatDist(step, pos) <= ATTACK_REACH - 0.6 && safeGround(client, step)) moveYaw = toNext;
-            }
-            if (Float.isNaN(moveYaw)) {
-                if (now > strafeUntil) {
-                    double r = Math.random();
-                    strafeSide = r < 0.35 ? -1 : r < 0.70 ? 1 : 0;
-                    strafeUntil = now + 700 + (long) (Math.random() * 1100);
-                }
-                if (strafeSide != 0) {
-                    float side = yawTo(me, pos) + 90f * strafeSide;
-                    double rad = Math.toRadians(side);
-                    Vec3d step = me.add(-Math.sin(rad) * 0.8, 0, Math.cos(rad) * 0.8);
-                    if (safeGround(client, step)) moveYaw = side;
-                    else strafeSide = -strafeSide;
-                }
-            }
+        } else if (backing) {
+            moveYaw = yawTo(pos, me);
         }
-        Keys.move(client, p, moveYaw, sprint, jump);
+        Keys.move(client, p, moveYaw, sprint, jump && closing);
         attack(client, p, dist, now);
     }
+
+    private static boolean closing = false, backing = false;
+    static final double HOLD_START = 3.6, HOLD_STOP = 2.8;
 
     /** Hit the target if it's in reach and the click is due (not while the ability item is out). */
     private static void attack(MinecraftClient client, ClientPlayerEntity p, double dist, long now) {
@@ -231,7 +209,7 @@ public final class Combat {
             } else {
                 Vec3d v = now.subtract(m[0]);
                 if (v.lengthSquared() > 1.0) v = Vec3d.ZERO;                 // teleported/respawned
-                m[1] = m[1].multiply(0.6).add(v.multiply(0.4));
+                m[1] = m[1].multiply(0.85).add(v.multiply(0.15));
                 m[0] = now;
             }
         }
@@ -293,7 +271,7 @@ public final class Combat {
         blacklist.clear();
         KillPlan.clear();
         motion.clear();
-        strafeSide = 0;
+        closing = backing = false;
         Keys.releaseAll(client);
         HumanAim.reset();
         setYaw = setPitch = Float.NaN;
