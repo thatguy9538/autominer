@@ -98,6 +98,13 @@ public class HubScreen extends Screen {
             HubConfig.save();
             clearAndInit();
         }).dimensions(catX, by, catW, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Camera failsafe: " + (Hub.cameraFailsafe ? "on" : "off")), b -> {
+            Hub.cameraFailsafe = !Hub.cameraFailsafe;
+            HubConfig.save();
+            clearAndInit();
+        }).dimensions(listX + listW + 8, by, Math.max(100, Math.min(150, width - (listX + listW + 8) - 8 - 80 - 6)), 20)
+                .tooltip(Tooltip.of(Text.literal("Stop macros when something other than the bot turns your camera (you moving the mouse, or a staff check). "
+                        + "Turn off if it stops for no reason."))).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Stop all").formatted(Formatting.RED), b -> {
             Hub.stopAll(client);
             clearAndInit();

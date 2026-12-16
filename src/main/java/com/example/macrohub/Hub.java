@@ -33,6 +33,8 @@ public class Hub implements ClientModInitializer {
     public static final List<String> CATEGORIES = List.of("Combat", "Mining", "Farming", "Foraging", "Fishing", "Rift", "Other");
     public static final List<Macro> MACROS = new ArrayList<>();
     public static boolean hud = true;
+    /** Stop macros when the camera is turned by something other than the bot (e.g. you or a staff check). */
+    public static boolean cameraFailsafe = true;
 
     private static KeyBinding openKey;
     private static boolean openNextTick = false;

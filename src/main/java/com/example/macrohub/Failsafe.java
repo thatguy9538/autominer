@@ -45,7 +45,7 @@ public final class Failsafe {
         if (p.isDead() || p.getHealth() <= 0) why = "you died";
         else if (lastPos != null && pos.distanceTo(lastPos) > 8 && System.currentTimeMillis() > warpGraceUntil) {
             why = "you were teleported " + Math.round(pos.distanceTo(lastPos)) + " blocks";
-        } else if (!Float.isNaN(lastYaw) && (Math.abs(MathHelper.wrapDegrees(p.getYaw() - lastYaw - botYaw)) > 60
+        } else if (Hub.cameraFailsafe && !Float.isNaN(lastYaw) && (Math.abs(MathHelper.wrapDegrees(p.getYaw() - lastYaw - botYaw)) > 60
                 || Math.abs(p.getPitch() - lastPitch - botPitch) > 45)) {
             why = "your camera was turned by something else";
         }
