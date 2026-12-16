@@ -41,13 +41,7 @@ public class Hub implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         HubConfig.load();
-        MACROS.add(new GhostMacro());
-        MACROS.add(new SlayerMacro());
-        MACROS.add(new CommissionMacro());
-        MACROS.add(new AutoMinerMacro());
-        MACROS.add(new PowderMacro());
         MACROS.add(new FarmingMacro());
-        MACROS.add(new ForagingMacro());
         MACROS.add(new ExperimentsMacro());
         MACROS.add(new WardrobeTool());
         com.example.macrohub.v5.V5Macros.register(MACROS);

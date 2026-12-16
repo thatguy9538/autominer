@@ -3,23 +3,43 @@
   "id": "macrohub",
   "version": "${version}",
   "name": "Macro Hub",
-  "description": "Every macro in one place for Fakepixel SkyBlock: Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Farming (V5 patterns), Foraging, Auto Experiments and Wardrobe Keys. Open with Right Shift, /macrohub or Mod Menu. Includes code ported from V5 (GPL-3.0).",
-  "authors": ["exavidy", "Claude", "V5 contributors (ported code)"],
+  "description": "Every V5 macro in one place for Fakepixel SkyBlock (ported from V5, GPL-3.0), plus Wardrobe Keys. Open with Right Shift, /macrohub or Mod Menu.",
+  "authors": [
+    "exavidy",
+    "Claude",
+    "V5 contributors (ported code)"
+  ],
   "license": "GPL-3.0",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.example.ghostbot.GhostBotClient",
-      "com.example.slayerbot.SlayerBotClient",
-      "com.example.autominer.AutoMinerClient",
-      "com.example.powderassist.PowderAssistClient",
       "com.example.wardrobekeys.WardrobeKeysClient",
       "com.example.macrohub.Hub"
     ],
-    "modmenu": ["com.example.macrohub.ModMenuIntegration"]
+    "modmenu": [
+      "com.example.macrohub.ModMenuIntegration"
+    ]
   },
-  "mixins": ["ghostbot.mixins.json", "slayerbot.mixins.json", "autominer.mixins.json", "powderassist.mixins.json", "macrohub.mixins.json"],
-  "depends": { "fabricloader": ">=0.17.0", "minecraft": "~1.21.10", "java": ">=21", "fabric-api": "*" },
-  "suggests": { "modmenu": "*" },
-  "breaks": { "ghostbot": "*", "slayerbot": "*", "autominer": "*", "powderassist": "*", "wardrobekeys": "*" }
+  "mixins": [
+    "ghostbot.mixins.json",
+    "macrohub.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.10",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  },
+  "breaks": {
+    "ghostbot": "*",
+    "slayerbot": "*",
+    "autominer": "*",
+    "powderassist": "*",
+    "wardrobekeys": "*",
+    "freelook": "*",
+    "waypointer": "*"
+  }
 }

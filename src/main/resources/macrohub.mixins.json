@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.example.macrohub.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ParticleHookMixin", "SendHookMixin", "TitleHookMixin", "SignScreenAccessor"],
+  "client": ["ParticleHookMixin", "SendHookMixin", "TitleHookMixin", "SignScreenAccessor", "FreeCameraMixin", "FreeMouseMixin", "FreeInputMixin"],
   "injectors": { "defaultRequire": 1 }
 }

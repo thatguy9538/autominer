@@ -12,7 +12,10 @@ public final class V5Macros {
 
     public static void register(List<Macro> out) {
         // mining
-        out.add(new MiningBotMacro());
+        CombatBotMacro combat = new CombatBotMacro();
+        MiningBotMacro miningBot = new MiningBotMacro();
+        out.add(new CommissionMacroV5(miningBot, combat));
+        out.add(miningBot);
         out.add(new GemstoneMacro());
         out.add(new OreMacro());
         TunnelsMinerMacro tunnels = new TunnelsMinerMacro();
@@ -29,7 +32,6 @@ public final class V5Macros {
         // farming
         out.add(new GlowingMushroomMacro());
         // combat
-        CombatBotMacro combat = new CombatBotMacro();
         out.add(combat);
         out.add(new VoidgloomHelper());
         out.add(new RatMacro());
@@ -46,6 +48,8 @@ public final class V5Macros {
         out.add(new AutoCombineMacro());
         out.add(new BeachBallerMacro());
         out.add(new SchedulerMacro());
+        out.add(new FreeCamera.Freelook());
+        out.add(new FreeCamera.Freecam());
         out.add(new SmallHelpers.AutoFusionRepeat());
         out.add(new SmallHelpers.AuctionHelper());
         out.add(new SmallHelpers.AutoConversation());
@@ -59,6 +63,7 @@ public final class V5Macros {
         out.add(new GalateaMacros.Mudworm());
         out.add(new GalateaMacros.LushLilac());
         out.add(new GalateaMacros.SeaLumie());
+        out.add(new ForagingBotV5());
         // rift
         out.add(new SmallHelpers.AgaricusCap());
         out.add(new SmallHelpers.KloonHacking());

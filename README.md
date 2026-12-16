@@ -1,4 +1,4 @@
-# Macro Hub 1.1.1 (Fabric 1.21.10)
+# Macro Hub 2.0.0 (Fabric 1.21.10) - V5 edition
 
 Every macro in one mod, with one panel to run them all. Made for Fakepixel SkyBlock.
 
@@ -8,22 +8,24 @@ its key and its settings on the right.
 
 ## What's in it
 
-**Your bots:** Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Wardrobe Keys, Tree Chopper, Farming Macro.
+2.0.0 is V5-only: your own bots (Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Tree Chopper) are gone,
+replaced by their V5 versions (Combat Bot with the Ghosts preset or target names, V5 Commission Macro, Mining Bot,
+Powder Loop / Powder Nuker, V5 Foraging Bot). V5's Freelook and Freecam replace the freelook mod, and V5's Route Walker
+replaces Waypointer. Wardrobe Keys stays (V5 has nothing like it).
 
 **V5 ports (by category):**
 - **Combat:** Combat Bot, Voidgloom Helper, Rat Macro
-- **Mining:** Mining Bot, Gemstone Macro, Ore Macro, Tunnels Miner, Glacite Commissions, Powder Loop, Powder Nuker, Nuker,
+- **Mining:** Commission Macro, Mining Bot, Gemstone Macro, Ore Macro, Tunnels Miner, Glacite Commissions, Powder Loop, Powder Nuker, Nuker,
   Scatha Macro, Excavator Macro, Lobby Hopper, Pingless Mining, Jasper Drill Exploit, Auto Forge
 - **Farming:** Farming Macro (all V5 patterns) + garden jobs: Visitor Macro, Pest Killer, Auto Philip Bonus, Auto Sell, loadouts; Glowing Mushrooms
-- **Foraging / hunting:** Mudworm Nuker, Lushlilac Nuker, Sea Lumie, Pelt Macro, Hunting Helper, Auto Harp
+- **Foraging / hunting:** Foraging Bot (unfinished in V5), Mudworm Nuker, Lushlilac Nuker, Sea Lumie, Pelt Macro, Hunting Helper, Auto Harp
 - **Fishing:** Fishing Macro (Hype), Fishing Helper, Stridersurfer Macro
 - **Rift:** Sun Gecko, Mirrorverse Dance, Living Metal Nuker, Kloon Hacking, Scribe Nuker, Agaricus Cap Triggerbot
 - **Other:** Auto Experiments, Chocolate Factory, Jerry Box Opener, Minion Collector, Route Walker, Auto Combine, Beachballer,
-  Auction Helper, Auto Fusion Repeat, Auto Conversation, Left-click Etherwarp, Cancel Interact, Inventory Walk, Macro Scheduler
+  Auction Helper, Auto Fusion Repeat, Auto Conversation, Left-click Etherwarp, Cancel Interact, Inventory Walk, Macro Scheduler, Freelook, Freecam
 
 **Not ported:** Bazaar to NPC (it prices orders from Hypixel's live Bazaar API, which is wrong for Fakepixel's economy),
-FishOnMC and Wynncraft macros (other servers), AutoBeg (spams players), V5's own Commission Macro and unfinished Foraging Bot
-(Commission Bot and Tree Chopper already do these), and V5's visual-only modules (ESPs, HUD, GIFs, music, Discord).
+FishOnMC and Wynncraft macros (other servers), AutoBeg (spams players), V5's visual-only modules (ESPs, HUD, GIFs, music, Discord).
 
 ## Notes
 - Main macros run one at a time (starting one stops the other). Helpers (Auto Experiments, Auto Harp, Auction Helper,
@@ -35,7 +37,7 @@ FishOnMC and Wynncraft macros (other servers), AutoBeg (spams players), V5's own
   rejoin command (default `play skyblock`) to whatever Fakepixel uses.
 - Settings save to `config/macrohub.properties`.
 
-**Install:** remove the separate `ghostbot`, `slayerbot`, `autominer`, `powderassist` and `wardrobekeys` jars first.
+**Install:** remove the separate `ghostbot`, `slayerbot`, `autominer`, `powderassist`, `wardrobekeys`, `freelook` and `waypointer` jars first.
 Needs Fabric API; Mod Menu is optional. Untested on Fakepixel: coordinates, menu names and NPC names come from
 Hypixel and may differ.
 
