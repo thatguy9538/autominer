@@ -113,7 +113,7 @@ public class CommissionMacroV5 extends MacroBase {
     @Override
     protected void onChat(MinecraftClient c, String msg) {
         String up = msg.toUpperCase(Locale.ROOT);
-        if (up.contains("COMMISSION COMPLETE")) {
+        if (up.contains("COMMISSION COMPLETE") && !st.equals("claim")) {
             done++;
             miner.reset(c);
             combat.halt(c);
@@ -161,6 +161,11 @@ public class CommissionMacroV5 extends MacroBase {
         return out;
     }
 
+    private boolean anyDone() {
+        for (Comm cm : read()) if (cm.progress >= 1 && data(cm.name) != null) return true;
+        return false;
+    }
+
     private static Task data(String name) {
         for (Task t : DATA) for (String n : t.names) if (n.equals(name)) return t;
         return null;
@@ -202,6 +207,18 @@ public class CommissionMacroV5 extends MacroBase {
     protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         status = st + (current != null ? " - " + current : "") + " (" + done + " done)";
         if (nowMs < pauseUntil) return;
+        if ((st.equals("mining") || st.equals("slayer") || st.equals("travel")) && ticks % 20 == 0 && anyDone()) {
+            Hub.say(c, "Commission done - turning it in.");
+            miner.reset(c);
+            combat.halt(c);
+            c.options.attackKey.setPressed(false);
+            if (travel != null) travel.cancel(c);
+            travel = null;
+            done++;
+            st = "claim";
+            claimStep = 0;
+            return;
+        }
         switch (st) {
             case "choose" -> choose(c, p, w);
             case "travel" -> {
@@ -244,10 +261,10 @@ public class CommissionMacroV5 extends MacroBase {
     }
 
     private void choose(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
-        if (!MH.inArea("Dwarven Mines")) {
+        if (!MH.inArea("Dwarven Mines") && read().isEmpty()) {
             status = "Waiting - go to the Dwarven Mines";
             if (nowMs - areaCheck > 30000) {
-                Hub.say(c, "Not in the Dwarven Mines - go there and it will start.");
+                Hub.say(c, "Not in the Dwarven Mines (it reads \"" + MH.area() + "\") - go there and it will start.");
                 areaCheck = nowMs;
             }
             return;
@@ -361,6 +378,20 @@ public class CommissionMacroV5 extends MacroBase {
         return best;
     }
 
+    private Entity claimTarget = null;
+
+    /** Right-click the Emissary itself (not whatever the crosshair happens to be on). */
+    private void clickNpc(MinecraftClient c, ClientPlayerEntity p) {
+        if (c.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult eh) {
+            c.interactionManager.interactEntity(p, eh.getEntity(), net.minecraft.util.Hand.MAIN_HAND);
+        } else if (claimTarget != null) {
+            c.interactionManager.interactEntity(p, claimTarget, net.minecraft.util.Hand.MAIN_HAND);
+        }
+        p.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        claimStep = 3;
+        claimAt = System.currentTimeMillis() + 700;
+    }
+
     private void claim(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         if (nowMs < claimAt) return;
         switch (claimStep) {
@@ -396,23 +427,43 @@ public class CommissionMacroV5 extends MacroBase {
                     claimStep = 0;
                     return;
                 }
-                MH.hold(p, "Drill", "Pickaxe", "Gauntlet");
+                if (e.distanceTo(p) > 3.2) {
+                    walkTo(e.getBlockPos(), 2.0);
+                    claimStep = 4;
+                    return;
+                }
+                stopWalking(c);
                 Keys.stopMoving(c);
-                float[] a = MH.angles(p.getEyePos(), e.getBoundingBox().getCenter());
+                MH.hold(p, "Drill", "Pickaxe", "Gauntlet");
+                Vec3d aim = new Vec3d(e.getX(), e.getY() + e.getHeight() * 0.6, e.getZ());
+                float[] a = MH.angles(p.getEyePos(), aim);
                 claimStep = 9;
-                V5Camera.lookAtAngles(p, a[0], a[1], 1.5f, () -> {
-                    MH.rightClick(c);
-                    claimStep = 3;
-                    claimAt = System.currentTimeMillis() + 700;
+                claimAt = nowMs + 3000;
+                claimTarget = e;
+                V5Camera.lookAtAngles(p, a[0], a[1], 2.5f, () -> {
+                    if (!on || claimStep != 9) return;
+                    clickNpc(c, p);
                 });
             }
+            case 4 -> {
+                if (walking(c)) return;
+                claimStep = 2;
+            }
+            case 9 -> {
+                // the camera never finished turning: click anyway
+                if (nowMs >= claimAt) {
+                    V5Camera.stop();
+                    clickNpc(c, p);
+                }
+            }
             case 3 -> {
-                if (!MH.menuTitle().contains("Commissions")) {
-                    if (nowMs - claimAt > 3000) claimStep = 0;
+                if (!MH.menuTitle().contains("Commission")) {
+                    if (nowMs - claimAt > 2500) claimStep = 2;
                     return;
                 }
                 for (int i = 0; i < MH.menuSize(); i++) {
-                    if (MH.loreText(MH.slot(i)).contains("COMPLETED")) {
+                    String lore = MH.loreText(MH.slot(i));
+                    if (lore.contains("COMPLETED") || lore.toLowerCase().contains("click to claim")) {
                         MH.click(i);
                         claimAt = nowMs + 400;
                         return;
