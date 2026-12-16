@@ -88,6 +88,7 @@ public final class V5Camera {
         float dYaw = lastYaw - beforeYaw, dPitch = lastPitch - beforePitch;
         p.changeLookDirection(dYaw / 0.15, dPitch / 0.15);
         GhostBotClient.botTurned(p.getYaw() - beforeYaw, p.getPitch() - beforePitch);
+        com.example.macrohub.Failsafe.botTurned(p.getYaw() - beforeYaw, p.getPitch() - beforePitch);
     }
 
     // ---- Rotations.js (RotationController), entity tracking only
@@ -102,10 +103,34 @@ public final class V5Camera {
     /** "Non-linear (recommended)" in V5; false = "Linear". */
     public static boolean curved = true;
 
+    // ---- angles mode (V5's lookAtAngles + onComplete), used by Macro Hub's farming/foraging
+    private static float[] angleTarget = null;
+    private static Runnable onDone = null;
+    private static float speedMul = 1f;
+
+    /** Turn to fixed angles (V5 rotation curve), then run {@code done} (may be null). */
+    public static void lookAtAngles(ClientPlayerEntity p, float yaw, float pitch, float speedMultiplier, Runnable done) {
+        tracked = null;
+        angleTarget = new float[]{yaw, MathHelper.clamp(pitch, -90, 90)};
+        onDone = done;
+        speedMul = speedMultiplier;
+        syncFromPlayer(p);
+        resetTiming(0, 0);
+        lastTrackCall = System.currentTimeMillis();
+    }
+
+    /** Is a turn to fixed angles still going? */
+    public static boolean turning() {
+        return angleTarget != null;
+    }
+
     /** Keep looking at this entity (call every tick while fighting it). */
     public static void track(ClientPlayerEntity p, Entity e) {
         lastTrackCall = System.currentTimeMillis();
         if (e == tracked) return;
+        angleTarget = null;
+        onDone = null;
+        speedMul = 1f;
         tracked = e;
         syncFromPlayer(p);
         resetTiming(0, 0);
@@ -117,6 +142,9 @@ public final class V5Camera {
 
     public static void stop() {
         tracked = null;
+        angleTarget = null;
+        onDone = null;
+        speedMul = 1f;
         lastTime = startTime = 0;
         initialDistance = 0;
     }
@@ -137,11 +165,11 @@ public final class V5Camera {
 
     /** Once per frame. Does nothing while the path walker steers the camera. */
     public static void frame() {
-        if (tracked == null) return;
+        if (tracked == null && angleTarget == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         long now = System.currentTimeMillis();
-        if (p == null || tracked.isRemoved() || !tracked.isAlive() || now - lastTrackCall > 150) {
+        if (p == null || (tracked != null && (tracked.isRemoved() || !tracked.isAlive() || now - lastTrackCall > 150))) {
             stop();
             return;
         }
@@ -149,18 +177,31 @@ public final class V5Camera {
             lastTime = 0;
             return;
         }
-        double[] a = aimPoint(tracked);
-        double dx = a[0] - p.getX(), dy = a[1] - p.getEyeY(), dz = a[2] - p.getZ();
-        float tYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float tPitch = MathHelper.clamp((float) Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))), -90, 90);
+        float tYaw, tPitch;
+        if (tracked != null) {
+            double[] a = aimPoint(tracked);
+            double dx = a[0] - p.getX(), dy = a[1] - p.getEyeY(), dz = a[2] - p.getZ();
+            tYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            tPitch = MathHelper.clamp((float) Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))), -90, 90);
+        } else {
+            tYaw = angleTarget[0];
+            tPitch = angleTarget[1];
+        }
 
         float[] cur = current(p);
         float targetYaw = cur[0] + angleDiff(tYaw, cur[0]);
         float deltaYaw = targetYaw - cur[0], deltaPitch = tPitch - cur[1];
         float distance = (float) Math.hypot(deltaYaw, deltaPitch);
-        float precision = Math.max(ENTITY_PRECISION, gcd() / (float) Math.sqrt(2));
+        float precision = Math.max(tracked != null ? ENTITY_PRECISION : 0.1f, gcd() / (float) Math.sqrt(2));
         if (distance <= precision) {
             lastTime = now;
+            if (tracked == null) {                       // angles reached: complete
+                Runnable r = onDone;
+                angleTarget = null;
+                onDone = null;
+                speedMul = 1f;
+                if (r != null) r.run();
+            }
             return;
         }
         if (lastTime == 0) {
@@ -172,9 +213,9 @@ public final class V5Camera {
         lastTime = now;
 
         float timeAlive = startTime > 0 ? (now - startTime) / 1000f : 0;
-        float warmup = Math.min(timeAlive * 4, 1);
+        float warmup = tracked == null ? 1 : Math.min(timeAlive * 4, 1);
         float damping = Math.min(distance / DAMPING_DIST, 1);
-        float speed = GhostBotClient.turnSpeed * (float) Math.sqrt(damping);
+        float speed = GhostBotClient.turnSpeed * speedMul * (float) Math.sqrt(damping);
         float step = (speed * warmup + 10) * dt;
         float ratio = Math.min(distance, step) / distance;
 

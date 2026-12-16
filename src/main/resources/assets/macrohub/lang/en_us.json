@@ -1,0 +1,13 @@
+{
+  "key.category.macrohub.main": "Macro Hub",
+  "key.macrohub.open": "Open Macro Hub",
+  "key.macrohub.toggle.ghost": "Start / stop Ghost Bot",
+  "key.macrohub.toggle.slayer": "Start / stop Slayer Bot",
+  "key.macrohub.toggle.commissions": "Start / stop Commission Bot",
+  "key.macrohub.toggle.autominer": "Start / stop Auto Miner",
+  "key.macrohub.toggle.powder": "Start / stop Powder Assist",
+  "key.macrohub.toggle.farming": "Start / stop Farming Macro",
+  "key.macrohub.toggle.foraging": "Start / stop Foraging Macro",
+  "key.macrohub.toggle.experiments": "Start / stop Auto Experiments",
+  "key.macrohub.toggle.wardrobe": "Start / stop Wardrobe Keys"
+}

@@ -73,7 +73,7 @@ public class GhostBotClient implements ClientModInitializer {
     private static final java.util.regex.Pattern COINS = java.util.regex.Pattern.compile("materialized ([\\d,]+) coins");
     private static Vec3d lastPos = null;
     private static float lastYaw = Float.NaN, lastPitch = Float.NaN;
-    private static String status = "Off";
+    public static String status = "Off";
 
     private static KeyBinding toggleKey;
 
@@ -454,7 +454,7 @@ public class GhostBotClient implements ClientModInitializer {
         }
     }
 
-    static void save() {
+    public static void save() {
         try {
             Files.writeString(file(), "# Ghost Bot settings\ncps=" + cps
                     + "\nturnSpeed=" + turnSpeed + "\npathThreshold=" + pathThreshold + "\nleash=" + leash

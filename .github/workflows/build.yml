@@ -1,4 +1,4 @@
-name: Build Ghost Bot
+name: Build Macro Hub
 
 on:
   push:

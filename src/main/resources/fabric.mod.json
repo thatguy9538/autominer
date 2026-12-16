@@ -1,32 +1,25 @@
 {
   "schemaVersion": 1,
-  "id": "ghostbot",
+  "id": "macrohub",
   "version": "${version}",
-  "name": "Ghost Bot",
-  "description": "Kills the Ghosts in The Mist (Dwarven Mines) by itself, with human-like aiming, path-finding, roaming, an ability item, and a kill / drop tracker. Fighting adapted from V5 (GPL-3.0). /gb",
-  "authors": [
-    "You"
-  ],
-  "contributors": [
-    "V5 contributors (combat logic, GPL-3.0)"
-  ],
+  "name": "Macro Hub",
+  "description": "Every macro in one place for Fakepixel SkyBlock: Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Farming (V5 patterns), Foraging, Auto Experiments and Wardrobe Keys. Open with Right Shift, /hub or Mod Menu. Includes code ported from V5 (GPL-3.0).",
+  "authors": ["exavidy", "Claude", "V5 contributors (ported code)"],
   "license": "GPL-3.0",
-  "contact": {
-    "sources": "https://github.com/thatguy9538/autominer/tree/ghost"
-  },
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.example.ghostbot.GhostBotClient"
-    ]
+      "com.example.ghostbot.GhostBotClient",
+      "com.example.slayerbot.SlayerBotClient",
+      "com.example.autominer.AutoMinerClient",
+      "com.example.powderassist.PowderAssistClient",
+      "com.example.wardrobekeys.WardrobeKeysClient",
+      "com.example.macrohub.Hub"
+    ],
+    "modmenu": ["com.example.macrohub.ModMenuIntegration"]
   },
-  "depends": {
-    "fabricloader": ">=0.17.0",
-    "minecraft": "~1.21.10",
-    "java": ">=21",
-    "fabric-api": "*"
-  },
-  "mixins": [
-    "ghostbot.mixins.json"
-  ]
+  "mixins": ["ghostbot.mixins.json", "slayerbot.mixins.json", "autominer.mixins.json", "powderassist.mixins.json"],
+  "depends": { "fabricloader": ">=0.17.0", "minecraft": "~1.21.10", "java": ">=21", "fabric-api": "*" },
+  "suggests": { "modmenu": "*" },
+  "breaks": { "ghostbot": "*", "slayerbot": "*", "autominer": "*", "powderassist": "*", "wardrobekeys": "*" }
 }
