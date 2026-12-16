@@ -138,12 +138,16 @@ public class CommissionMacroV5 extends MacroBase {
         List<Comm> out = new ArrayList<>();
         boolean in = false;
         for (String l : MH.tab()) {
-            if (l.startsWith("Commissions")) {
+            String letters = l.replaceAll("[^A-Za-z]", "").toLowerCase(Locale.ROOT);
+            if (letters.equals("commissions")) {
                 in = true;
                 continue;
             }
             if (!in) continue;
-            if (l.isBlank() || !l.contains(":")) break;
+            if (l.isBlank() || !l.contains(":")) {
+                if (out.isEmpty() && !l.isBlank()) continue;
+                break;
+            }
             int i = l.lastIndexOf(':');
             String n = l.substring(0, i).trim(), v = l.substring(i + 1).trim();
             double prog = 0;

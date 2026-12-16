@@ -103,9 +103,13 @@ public final class MH {
         List<String> out = new ArrayList<>();
         MinecraftClient c = mc();
         if (c.getNetworkHandler() == null) return out;
-        List<PlayerListEntry> entries = new ArrayList<>(c.getNetworkHandler().getPlayerList());
-        entries.sort(java.util.Comparator.<PlayerListEntry>comparingInt(e -> -e.getListOrder())
-                .thenComparing(e -> e.getScoreboardTeam() == null ? "" : e.getScoreboardTeam().getName()));
+        List<PlayerListEntry> entries;
+        try {
+            // same order the game draws the tab list in (list order, team, then name)
+            entries = ((com.example.macrohub.mixin.PlayerListAccessor) c.inGameHud.getPlayerListHud()).macrohub$entries();
+        } catch (Throwable t) {
+            entries = new ArrayList<>(c.getNetworkHandler().getPlayerList());
+        }
         for (PlayerListEntry e : entries) {
             Text d = e.getDisplayName();
             if (d != null) out.add(strip(d.getString()).trim());

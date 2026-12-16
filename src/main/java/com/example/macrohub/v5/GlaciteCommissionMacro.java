@@ -39,7 +39,7 @@ public class GlaciteCommissionMacro extends MacroBase {
     static String pickCommission() {
         boolean in = false;
         for (String l : MH.tab()) {
-            if (l.startsWith("Commissions")) {
+            if (l.replaceAll("[^A-Za-z]", "").equalsIgnoreCase("commissions")) {
                 in = true;
                 continue;
             }
