@@ -522,4 +522,15 @@ public final class MH {
         }
         return out;
     }
+
+    /**
+     * A real player (not a mob that uses a player model, like Goblins, Glacite Walkers and Treasure
+     * Hoarders): a v4 UUID that's in the tab list.
+     */
+    public static boolean realPlayer(Entity e) {
+        if (!(e instanceof net.minecraft.entity.player.PlayerEntity)) return false;
+        if (e == mc().player) return true;
+        if (e.getUuid().version() != 4) return false;
+        return mc().getNetworkHandler() == null || mc().getNetworkHandler().getPlayerListEntry(e.getUuid()) != null;
+    }
 }

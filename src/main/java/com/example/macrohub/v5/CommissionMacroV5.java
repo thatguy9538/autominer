@@ -248,7 +248,7 @@ public class CommissionMacroV5 extends MacroBase {
                         : n.equals("Treasure Hoarder Puncher") ? List.of("Treasure Hunter", "Treasure Hoarder") : List.of("Walker");
                 if (n.equals("Goblin Slayer")) p.getInventory().setSelectedSlot(i("weapon") - 1);
                 else MH.hold(p, "Drill", "Pickaxe", "Gauntlet");
-                boolean any = !MH.mobs(w, p, 48, x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, mobs.toArray(new String[0])).isEmpty();
+                boolean any = !MH.mobs(w, p, 48, x -> !MH.realPlayer(x) && x.getHealth() > 0, mobs.toArray(new String[0])).isEmpty();
                 if (!any) {
                     // no mobs here yet: go to the spawn area and wait there
                     combat.halt(c);

@@ -103,13 +103,13 @@ public class CombatBotMacro extends MacroBase {
 
     private List<LivingEntity> candidates(ClientPlayerEntity p, ClientWorld w) {
         if (forceNames != null) {
-            List<LivingEntity> out = new ArrayList<>(MH.mobs(w, p, forceRange > 0 ? forceRange : i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, forceNames.toArray(new String[0])));
+            List<LivingEntity> out = new ArrayList<>(MH.mobs(w, p, forceRange > 0 ? forceRange : i("range"), x -> !MH.realPlayer(x) && x.getHealth() > 0, forceNames.toArray(new String[0])));
             out.removeIf(e -> blacklist.containsKey(e.getUuid()));
             return out;
         }
         List<String> names = list("names"), black = list("blacklist");
         List<LivingEntity> out = new ArrayList<>();
-        for (LivingEntity e : MH.mobs(w, p, i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0)) {
+        for (LivingEntity e : MH.mobs(w, p, i("range"), x -> !MH.realPlayer(x) && x.getHealth() > 0)) {
             if (blacklist.containsKey(e.getUuid())) continue;
             boolean ok = presetMatch(e);
             if (!ok && !names.isEmpty()) ok = !MH.mobs(w, p, i("range"), x -> x == e, names.toArray(new String[0])).isEmpty();
