@@ -1,0 +1,134 @@
+package com.example.macrohub.v5;
+
+import com.example.ghostbot.Keys;
+import com.example.macrohub.MH;
+import com.example.macrohub.MacroBase;
+import com.example.macrohub.Setting;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.EndermanEntity;
+import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * V5 "Combat Bot" (modules/combat/CombatBot.js): hunts mobs matching the presets / names you give,
+ * walks (pathfinds when far) to the closest, turns to it and attacks at your CPS.
+ */
+public class CombatBotMacro extends MacroBase {
+
+    private LivingEntity target = null;
+    private long nextAttack = 0, targetSince = 0;
+    private final Map<UUID, Long> blacklist = new HashMap<>();
+    private int kills = 0;
+
+    public CombatBotMacro() {
+        super("v5combat", "Combat Bot", "Combat", "V5's Combat Bot: hunts mobs by preset (Graveyard zombies, Endermen, Ghosts, "
+                + "Goblins, Ice Walkers) or by the names you type, walks to the closest and attacks it.");
+    }
+
+    @Override
+    protected void addSettings(List<Setting> s) {
+        s.add(toggle("pGraveyard", "Preset: Graveyard zombies", "", true));
+        s.add(toggle("pEnder", "Preset: Endermen", "", false));
+        s.add(toggle("pGhost", "Preset: Ghosts", "", false));
+        s.add(toggle("pGoblin", "Preset: Goblins", "", false));
+        s.add(toggle("pIce", "Preset: Ice Walkers", "", false));
+        s.add(text("names", "Target names", "Name tag text, comma separated (partial match)", ""));
+        s.add(text("blacklist", "Name blacklist", "Names to skip, comma separated", ""));
+        s.add(number("range", "Search range", "", 8, 64, 4, " blocks", 32));
+        s.add(number("path", "Pathfinding threshold", "Further than this, use the pathfinder", 4, 40, 1, " blocks", 15));
+        s.add(number("cps", "Attack CPS", "", 1, 20, 1, "", 10));
+        s.add(choice("button", "Attack button", "", List.of("Left Click", "Right Click"), "Left Click"));
+        s.add(number("turn", "Turn speed", "", 5, 40, 1, "", 20));
+    }
+
+    @Override
+    protected void onStart(MinecraftClient c) {
+        target = null;
+        kills = 0;
+        blacklist.clear();
+    }
+
+    private boolean presetMatch(LivingEntity e) {
+        double x = e.getX(), y = e.getY(), z = e.getZ();
+        String n = MH.label(e).toLowerCase(Locale.ROOT);
+        if (b("pGraveyard") && e instanceof ZombieEntity && y >= 60 && y <= 100 && x <= -72) return true;
+        if (b("pEnder") && e instanceof EndermanEntity) return true;
+        if (b("pGhost") && e instanceof CreeperEntity cr && cr.isCharged()) return true;
+        if (b("pGoblin") && y > 127 && (n.contains("goblin") || n.contains("weakling") || n.contains("knifethrower") || n.contains("fireslinger"))) return true;
+        if (b("pIce") && (n.contains("ice walker") || n.contains("glacite walker"))) return true;
+        return false;
+    }
+
+    private List<LivingEntity> candidates(ClientPlayerEntity p, ClientWorld w) {
+        List<String> names = list("names"), black = list("blacklist");
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : MH.mobs(w, p, i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0)) {
+            if (blacklist.containsKey(e.getUuid())) continue;
+            boolean ok = presetMatch(e);
+            if (!ok && !names.isEmpty()) ok = !MH.mobs(w, p, i("range"), x -> x == e, names.toArray(new String[0])).isEmpty();
+            if (!ok) continue;
+            String n = MH.label(e).toLowerCase(Locale.ROOT);
+            if (black.stream().anyMatch(n::contains)) continue;
+            out.add(e);
+        }
+        return out;
+    }
+
+    @Override
+    protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
+        blacklist.values().removeIf(t -> t < nowMs);
+        if (target != null && (!target.isAlive() || target.isRemoved() || target.getHealth() <= 0)) {
+            kills++;
+            target = null;
+        }
+        if (target != null && nowMs - targetSince > 25000) {
+            blacklist.put(target.getUuid(), nowMs + 30000);
+            target = null;
+        }
+        if (target == null) {
+            List<LivingEntity> l = candidates(p, w);
+            if (l.isEmpty()) {
+                stopWalking(c);
+                Keys.stopMoving(c);
+                status = "No targets (" + kills + " kills)";
+                return;
+            }
+            target = l.get(0);
+            targetSince = nowMs;
+            stopWalking(c);
+        }
+        double d = p.distanceTo(target);
+        status = "Fighting " + MH.label(target) + " (" + kills + " kills)";
+        if (d > i("path")) {
+            if (walker == null) walkTo(target.getBlockPos(), 3);
+            if (!walking(c) && lastWalk == com.example.ghostbot.Walker.Result.FAILED) {
+                blacklist.put(target.getUuid(), nowMs + 15000);
+                target = null;
+            }
+            return;
+        }
+        stopWalking(c);
+        Vec3d aim = target.getBoundingBox().getCenter();
+        MH.aim(p, aim, i("turn") / 10f);
+        if (d > 3.2) Keys.move(c, p, MH.angles(p.getEyePos(), aim)[0], true, MH.needJump(p));
+        else Keys.stopMoving(c);
+        if (d < 4.5 && MH.angleTo(p, aim) < 25 && nowMs >= nextAttack) {
+            if (s("button").equals("Right Click")) MH.useItem(c);
+            else if (MH.lookingAt(target)) MH.attack(c, target);
+            else p.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+            nextAttack = nowMs + 1000 / Math.max(1, i("cps")) + (long) (Math.random() * 30);
+        }
+    }
+}

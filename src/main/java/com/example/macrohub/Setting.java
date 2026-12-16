@@ -70,6 +70,18 @@ public abstract class Setting {
         }
     }
 
+    /** Free text (a text box). */
+    public static final class Text extends Setting {
+        public final Supplier<String> get;
+        public final Consumer<String> set;
+
+        public Text(String name, String tip, Supplier<String> get, Consumer<String> set) {
+            super(name, tip);
+            this.get = get;
+            this.set = set;
+        }
+    }
+
     /** A line of text (live). */
     public static final class Info extends Setting {
         public final Supplier<String> text;

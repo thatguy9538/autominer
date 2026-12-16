@@ -21,6 +21,18 @@ public final class PacketHooks {
     /** Return true to cancel the outgoing packet. */
     public static final List<Predicate<Packet<?>>> SEND = new CopyOnWriteArrayList<>();
 
+    /** Title / subtitle text shown on screen (formatting stripped). */
+    public static final List<java.util.function.Consumer<String>> TITLES = new CopyOnWriteArrayList<>();
+
+    public static void title(String text) {
+        for (java.util.function.Consumer<String> l : TITLES) {
+            try {
+                l.accept(text);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     public static void particle(ParticleEffect type, double x, double y, double z) {
         for (ParticleListener l : PARTICLES) {
             try {

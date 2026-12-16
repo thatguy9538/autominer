@@ -153,7 +153,17 @@ public class HubScreen extends Screen {
                 continue;
             }
             labels.add(new Label(panelX, ry + 6, () -> s.name, 0xFFFFFFFF, panelW - ctrlW - 6));
-            if (s instanceof Setting.Toggle t) {
+            if (s instanceof Setting.Text tx) {
+                net.minecraft.client.gui.widget.TextFieldWidget f = new net.minecraft.client.gui.widget.TextFieldWidget(textRenderer, ctrlX, ry + 1, ctrlW, 18, Text.literal(s.name));
+                f.setMaxLength(256);
+                f.setText(tx.get.get());
+                f.setChangedListener(v -> {
+                    tx.set.accept(v);
+                    m.save();
+                });
+                if (tip != null) f.setTooltip(tip);
+                addDrawableChild(f);
+            } else if (s instanceof Setting.Toggle t) {
                 boolean v = t.get.getAsBoolean();
                 addDrawableChild(ButtonWidget.builder(v ? Text.literal("ON").formatted(Formatting.GREEN) : Text.literal("OFF").formatted(Formatting.RED), b -> {
                     t.set.accept(!t.get.getAsBoolean());

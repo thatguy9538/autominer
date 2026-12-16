@@ -28,5 +28,17 @@ public final class V5Macros {
         out.add(new JasperDrillExploit());
         // farming
         out.add(new GlowingMushroomMacro());
+        // combat
+        out.add(new CombatBotMacro());
+        out.add(new VoidgloomHelper());
+        // fishing
+        out.add(new FishingHypeMacro());
+        out.add(new FishingHelperMacro());
+        out.add(new StridersurferMacro());
+        // other
+        out.add(new ChocolateFactoryMacro());
+        out.add(new JerryBoxMacro());
+        out.add(new MinionCollector());
+        out.add(new RouteWalkerMacro());
     }
 }

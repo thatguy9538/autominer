@@ -30,7 +30,7 @@ import java.util.Set;
 public class Hub implements ClientModInitializer {
 
     public static final String MOD_ID = "macrohub";
-    public static final List<String> CATEGORIES = List.of("Combat", "Mining", "Farming", "Foraging", "Other");
+    public static final List<String> CATEGORIES = List.of("Combat", "Mining", "Farming", "Foraging", "Fishing", "Rift", "Other");
     public static final List<Macro> MACROS = new ArrayList<>();
     public static boolean hud = true;
 

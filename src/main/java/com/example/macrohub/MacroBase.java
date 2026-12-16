@@ -70,10 +70,18 @@ public abstract class MacroBase extends Macro {
         return new Setting.Choice(label, tip, options, () -> (String) vals.get(key), v -> vals.put(key, v));
     }
 
-    /** A free-text value (edited with the "set from chat" style commands or the config file). */
-    protected void text(String key, String def) {
+    /** A free-text value with a text box in the hub. */
+    protected Setting text(String key, String label, String tip, String def) {
         defaults.put(key, def);
         vals.put(key, HubConfig.str(k(key), def));
+        return new Setting.Text(label, tip, () -> (String) vals.get(key), v -> vals.put(key, v));
+    }
+
+    /** Comma-separated text setting as a list (trimmed, lower case, no blanks). */
+    protected java.util.List<String> list(String key) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String x : s(key).split(",")) if (!x.isBlank()) out.add(x.trim().toLowerCase(java.util.Locale.ROOT));
+        return out;
     }
 
     private Object val(String key) {
