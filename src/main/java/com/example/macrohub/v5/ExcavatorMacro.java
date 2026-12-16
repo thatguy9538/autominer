@@ -103,7 +103,7 @@ public class ExcavatorMacro extends MacroBase {
         blocked.replaceAll((k, v) -> v - 1);
         blocked.values().removeIf(v -> v <= 0);
         String title = MH.menuTitle();
-        if (c.currentScreen == null && !MH.area().isEmpty() && !MH.area().equals("Dwarven Mines")) {
+        if (c.currentScreen == null && !MH.inArea("Dwarven Mines")) {
             if (nowMs - warpedAt > 4000) {
                 Failsafe.expectTeleport(8000);
                 MH.command("warp camp");

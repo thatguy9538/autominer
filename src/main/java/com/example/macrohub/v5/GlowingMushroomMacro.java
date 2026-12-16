@@ -63,7 +63,7 @@ public class GlowingMushroomMacro extends MacroBase {
 
     @Override
     protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
-        if (!MH.area().isEmpty() && !MH.area().contains("Farming Islands")) {
+        if (!MH.inArea("The Farming Islands")) {
             if (ticks % 200 == 1) {
                 Failsafe.expectTeleport(10000);
                 MH.command("warp glowing_mushroom_cave");

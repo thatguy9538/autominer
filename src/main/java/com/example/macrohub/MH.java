@@ -131,8 +131,64 @@ public final class MH {
 
     /** "Area: X" from the tab list (falls back to the sidebar's ⏣ line). */
     public static String area() {
-        for (String l : tab()) if (l.startsWith("Area:") || l.startsWith("Dungeon:")) return l.substring(l.indexOf(':') + 1).trim();
-        return "";
+        for (String l : tab()) {
+            String t = l.trim();
+            for (String key : new String[]{"Area:", "Island:", "Dungeon:"}) {
+                int i = t.indexOf(key);
+                if (i >= 0 && i < 4) return normIsland(t.substring(i + key.length()).trim());
+            }
+        }
+        // no Area line in the tab list (Fakepixel can hide it): work it out from the sidebar's location
+        String loc = location();
+        return loc.isEmpty() ? "" : islandOf(loc);
+    }
+
+    private static String normIsland(String a) {
+        String l = a.toLowerCase(Locale.ROOT);
+        if (l.contains("dwarven")) return "Dwarven Mines";
+        if (l.contains("crystal hollows")) return "Crystal Hollows";
+        if (l.contains("private island") || l.equals("your island")) return "Private Island";
+        if (l.contains("farming island") || l.contains("barn")) return "The Farming Islands";
+        if (l.contains("garden")) return "Garden";
+        if (l.contains("rift")) return "The Rift";
+        if (l.equals("hub") || l.contains("hub")) return "Hub";
+        return a;
+    }
+
+    private static final String[] MINES = {"royal mines", "cliffside veins", "upper mines", "rampart", "lava springs", "the forge", "forge basin",
+            "palace bridge", "royal palace", "divan's gateway", "far reserve", "goblin burrows", "great ice wall", "aristocrat passage", "hanging court",
+            "the lift", "the mist", "gateway", "barracks of heroes", "dwarven village", "grand library", "royal quarters", "miner's guild", "dwarven tavern",
+            "dwarven base camp", "glacite", "fossil research", "dwarven mines"};
+    private static final String[] HOLLOWS = {"jungle", "mithril deposits", "precursor remnants", "goblin holdout", "crystal nucleus", "magma fields",
+            "fairy grotto", "khazad", "mines of divan", "lost precursor city", "goblin queen", "dragon's lair", "crystal hollows"};
+    private static final String[] FARMING = {"mushroom desert", "oasis", "desert settlement", "desert mountain", "mushroom gorge", "glowing mushroom cave",
+            "overgrown mushroom cave", "trapper", "jake's house", "shepherd's keep", "treasure hunter", "the barn", "farming islands"};
+    private static final String[] HUB = {"village", "mountain", "forest", "coal mine", "graveyard", "wilderness", "bazaar alley", "auction house", "bank",
+            "colosseum", "farm", "ruins", "high level", "fashion shop", "library", "community center", "blacksmith", "fisherman's hut", "flower house",
+            "canvas room", "unincorporated", "wizard tower", "tavern", "museum", "hub"};
+
+    /** Island of a sidebar location (subarea). */
+    public static String islandOf(String loc) {
+        String l = loc.toLowerCase(Locale.ROOT);
+        if (l.contains("your island") || l.contains("private island")) return "Private Island";
+        if (l.contains("garden") || l.startsWith("plot")) return "Garden";
+        if (l.contains("rift") || l.contains("wizard tower") && l.contains("rift")) return "The Rift";
+        for (String x : HOLLOWS) if (l.contains(x)) return "Crystal Hollows";
+        for (String x : MINES) if (l.contains(x)) return "Dwarven Mines";
+        for (String x : FARMING) if (l.contains(x)) return "The Farming Islands";
+        for (String x : HUB) if (l.contains(x)) return "Hub";
+        return loc;
+    }
+
+    /**
+     * True when you're on that island - or when the island can't be read at all (so a server that
+     * shows things differently never blocks a macro).
+     */
+    public static boolean inArea(String island) {
+        String a = area();
+        if (a.isEmpty()) return true;
+        String want = normIsland(island);
+        return a.equalsIgnoreCase(want) || a.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT));
     }
 
     public static String location() {

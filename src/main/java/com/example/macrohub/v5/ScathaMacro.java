@@ -46,7 +46,7 @@ public class ScathaMacro extends MacroBase {
 
     @Override
     protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
-        if (b("warp") && !MH.area().isEmpty() && !MH.area().equals("Crystal Hollows")) {
+        if (b("warp") && !MH.inArea("Crystal Hollows")) {
             if (ticks % 200 == 1) {
                 Failsafe.expectTeleport(10000);
                 MH.command("warp ch");

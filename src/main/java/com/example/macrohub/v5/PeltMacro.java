@@ -228,7 +228,7 @@ public class PeltMacro extends MacroBase {
     }
 
     private void hunt(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
-        if (!MH.area().contains("Farming Islands") && !MH.area().contains("Mushroom Desert")) {
+        if (!MH.inArea("The Farming Islands")) {
             restart(c);
             return;
         }

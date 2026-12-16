@@ -84,7 +84,7 @@ public class RatMacro extends MacroBase {
             swap(c);
             return;
         }
-        if (!MH.area().equals("Hub")) {
+        if (!MH.inArea("Hub")) {
             Keys.stopMoving(c);
             return;
         }

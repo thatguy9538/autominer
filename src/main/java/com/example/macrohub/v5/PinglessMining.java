@@ -30,7 +30,7 @@ public class PinglessMining extends MacroBase {
             if (!on || !(pk instanceof PlayerActionC2SPacket a) || a.getAction() != PlayerActionC2SPacket.Action.START_DESTROY_BLOCK) return false;
             MinecraftClient c = MinecraftClient.getInstance();
             if (c.player == null || c.world == null || !c.player.isOnGround()) return false;
-            if (!MH.area().equals("Crystal Hollows")) return false;
+            if (!MH.inArea("Crystal Hollows")) return false;
             if (!MH.holding(c.player, "pick", "drill", "gauntlet")) return false;
             String id = MH.blockId(c.world.getBlockState(a.getPos()));
             if ((!id.equals("stone") && !id.contains("ore")) || id.contains("redstone")) return false;

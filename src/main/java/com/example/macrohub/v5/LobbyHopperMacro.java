@@ -50,7 +50,7 @@ public class LobbyHopperMacro extends MacroBase {
         if (nowMs - last < 3500) return;
         last = nowMs;
         Failsafe.expectTeleport(10000);
-        if (!MH.area().equals("Crystal Hollows")) {
+        if (!MH.inArea("Crystal Hollows")) {
             MH.command("warp ch");
             hops++;
         } else if (day > i("day")) {

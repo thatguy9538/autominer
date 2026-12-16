@@ -59,7 +59,7 @@ public class MinionCollector extends MacroBase {
     @Override
     protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         status = "Collected " + collected;
-        if (!MH.area().isEmpty() && !MH.area().equals("Private Island")) return;
+        if (!MH.inArea("Private Island")) return;
         if (inMinion) {
             if (!MH.menuTitle().contains("Minion")) {
                 if (nowMs - openedAt > 3000) inMinion = false;

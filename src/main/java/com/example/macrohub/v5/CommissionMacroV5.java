@@ -240,7 +240,7 @@ public class CommissionMacroV5 extends MacroBase {
     }
 
     private void choose(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
-        if (!MH.area().equals("Dwarven Mines")) {
+        if (!MH.inArea("Dwarven Mines")) {
             status = "Waiting - go to the Dwarven Mines";
             if (nowMs - areaCheck > 30000) {
                 Hub.say(c, "Not in the Dwarven Mines - go there and it will start.");
