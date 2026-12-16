@@ -775,19 +775,18 @@ public final class GardenTasks {
         private int originalSlot = -1;
         private double lastX = Double.NaN, lastZ;
 
-        public PestKiller() {
-            PacketHooks.PARTICLES.add((type, x, y, z) -> {
-                if (running && state.equals("particles") && type.getType() == ParticleTypes.ANGRY_VILLAGER) {
-                    Vec3d v = new Vec3d(x, y, z);
-                    if (firstParticle == null) firstParticle = v;
-                    else lastParticle = v;
-                }
-            });
-        }
+        private final PacketHooks.ParticleListener listener = (type, x, y, z) -> {
+            if (running && state.equals("particles") && type.getType() == ParticleTypes.ANGRY_VILLAGER) {
+                Vec3d v = new Vec3d(x, y, z);
+                if (firstParticle == null) firstParticle = v;
+                else lastParticle = v;
+            }
+        };
 
         @Override
         public boolean start(MinecraftClient c) {
             running = true;
+            PacketHooks.PARTICLES.add(listener);
             plot = null;
             teleported = false;
             visited.clear();
@@ -799,6 +798,7 @@ public final class GardenTasks {
         @Override
         public void stop(MinecraftClient c) {
             if (running && originalSlot >= 0 && c.player != null) c.player.getInventory().setSelectedSlot(originalSlot);
+            PacketHooks.PARTICLES.remove(listener);
             super.stop(c);
         }
 
