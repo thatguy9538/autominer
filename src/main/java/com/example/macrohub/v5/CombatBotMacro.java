@@ -71,7 +71,28 @@ public class CombatBotMacro extends MacroBase {
         return false;
     }
 
+    /** Set by another macro (V5's setExternalTargets): only these names, presets ignored. */
+    List<String> forceNames = null;
+
+    /** Runs one tick of combat for another macro (Sun Gecko), without turning Combat Bot on. */
+    void driveExternally(MinecraftClient c, ClientPlayerEntity p, ClientWorld w, List<String> names) {
+        settings();
+        nowMs = System.currentTimeMillis();
+        ticks++;
+        forceNames = names;
+        try {
+            onTick(c, p, w);
+        } finally {
+            forceNames = null;
+        }
+    }
+
     private List<LivingEntity> candidates(ClientPlayerEntity p, ClientWorld w) {
+        if (forceNames != null) {
+            List<LivingEntity> out = new ArrayList<>(MH.mobs(w, p, i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, forceNames.toArray(new String[0])));
+            out.removeIf(e -> blacklist.containsKey(e.getUuid()));
+            return out;
+        }
         List<String> names = list("names"), black = list("blacklist");
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : MH.mobs(w, p, i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0)) {

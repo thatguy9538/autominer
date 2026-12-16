@@ -29,7 +29,8 @@ public final class V5Macros {
         // farming
         out.add(new GlowingMushroomMacro());
         // combat
-        out.add(new CombatBotMacro());
+        CombatBotMacro combat = new CombatBotMacro();
+        out.add(combat);
         out.add(new VoidgloomHelper());
         // fishing
         out.add(new FishingHypeMacro());
@@ -53,9 +54,15 @@ public final class V5Macros {
         // foraging
         out.add(new SmallHelpers.AutoHarp());
         out.add(new SmallHelpers.HuntingHelper());
+        out.add(new GalateaMacros.Mudworm());
+        out.add(new GalateaMacros.LushLilac());
+        out.add(new GalateaMacros.SeaLumie());
         // rift
         out.add(new SmallHelpers.AgaricusCap());
         out.add(new SmallHelpers.KloonHacking());
         out.add(new SmallHelpers.ScribeNuker());
+        out.add(new RiftMacros.Mirrorverse());
+        out.add(new RiftMacros.LivingMetal());
+        out.add(new SunGeckoMacro(combat));
     }
 }
