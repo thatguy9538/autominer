@@ -22,7 +22,8 @@ public class HubScreen extends Screen {
 
     private static String category = Hub.CATEGORIES.get(0);
     private static Macro selected = null;
-    private static int scroll = 0;
+    private static int scroll = 0, listScroll = 0;
+    private int listRows = 1, listTotal = 0;
 
     private final Screen parent;
     private final List<Label> labels = new ArrayList<>();
@@ -61,6 +62,7 @@ public class HubScreen extends Screen {
             Text t = Text.literal((on ? "▶ " : "") + cat + (running > 0 ? " ●" : "")).formatted(on ? Formatting.LIGHT_PURPLE : Formatting.WHITE);
             addDrawableChild(ButtonWidget.builder(t, b -> {
                 category = cat;
+                listScroll = 0;
                 List<Macro> l = inCategory();
                 selected = l.isEmpty() ? null : l.get(0);
                 scroll = 0;
@@ -73,16 +75,20 @@ public class HubScreen extends Screen {
         List<Macro> list = inCategory();
         if (selected == null || !selected.category.equals(category)) selected = list.isEmpty() ? null : list.get(0);
         y = top;
-        for (Macro m : list) {
+        listRows = Math.max(1, (height - 34 - top) / 22);
+        listTotal = list.size();
+        listScroll = Math.max(0, Math.min(listScroll, listTotal - listRows));
+        for (int k = listScroll; k < list.size() && k < listScroll + listRows; k++) {
+            Macro m = list.get(k);
             boolean on = m == selected;
-            Text t = Text.literal(m.running() ? "● " : "○ ").formatted(m.running() ? Formatting.GREEN : Formatting.DARK_GRAY)
+            Text t = Text.literal(m.running() ? "\u25CF " : "\u25CB ").formatted(m.running() ? Formatting.GREEN : Formatting.DARK_GRAY)
                     .append(Text.literal(m.name).formatted(on ? Formatting.LIGHT_PURPLE : Formatting.WHITE));
             addDrawableChild(ButtonWidget.builder(t, b -> {
                 selected = m;
                 scroll = 0;
                 clearAndInit();
             }).dimensions(listX, y, listW, 20).tooltip(Tooltip.of(Text.literal(m.description))).build());
-            y += 24;
+            y += 22;
         }
 
         // bottom bar
@@ -208,6 +214,12 @@ public class HubScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double h, double v) {
+        int listX = 8 + 86 + 6;
+        if (mouseX >= listX && mouseX < listX + 132 && listTotal > listRows) {
+            listScroll = Math.max(0, Math.min(listTotal - listRows, listScroll - (int) Math.signum(v)));
+            clearAndInit();
+            return true;
+        }
         if (rowsTotal > rowsVisible) {
             scroll = Math.max(0, Math.min(rowsTotal - rowsVisible, scroll - (int) Math.signum(v)));
             clearAndInit();

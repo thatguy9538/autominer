@@ -1,29 +1,47 @@
-# Macro Hub 1.0.0 (Fabric 1.21.10)
+# Macro Hub 1.1.0 (Fabric 1.21.10)
 
 Every macro in one mod, with one panel to run them all. Made for Fakepixel SkyBlock.
 
-**Open it:** Right Shift, `/hub` (or `/macrohub`), or Mod Menu → Macro Hub → configure.
+**Open it:** Right Shift, `/hub` (or `/macrohub`), or Mod Menu -> Macro Hub -> configure.
+Pick a category on the left, a macro in the middle (scroll the list with the mouse wheel), and use Start/Stop,
+its key and its settings on the right.
 
-| Category | Macro | What it does |
-|---|---|---|
-| Combat | Ghost Bot | Clears ghosts anywhere in the Mist, optimal kill order, V5 pathing & camera |
-| Combat | Slayer Bot | Starts quests, kills mobs and the boss, restarts |
-| Mining | Commission Bot | Does Dwarven commissions (etherwarp optional) |
-| Mining | Auto Miner | Mines the blocks you pick |
-| Mining | Powder Assist | Hardstone/gemstone mining, chest solver, ESP |
-| Farming | Farming Macro | V5's 14 farm patterns, rewarp to /warp garden |
-| Foraging | Foraging Macro | Finds, walks to and chops logs |
-| Other | Auto Experiments | V5's Chronomatron / Ultrasequencer / Superpairs solver |
-| Other | Wardrobe Keys | A key per wardrobe slot |
+## What's in it
 
-- Only one main macro runs at a time (starting one stops the other). Auto Experiments can run next to anything.
-- Each macro can get its own on/off key: Controls → Key Binds → **Macro Hub**.
-- **Failsafe:** every macro stops (with an anvil sound) if you're teleported unexpectedly, if your camera is moved by something other than the bot, or if you die.
+**Your bots:** Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Wardrobe Keys, Tree Chopper, Farming Macro.
+
+**V5 ports (by category):**
+- **Combat:** Combat Bot, Voidgloom Helper, Rat Macro
+- **Mining:** Mining Bot, Gemstone Macro, Ore Macro, Tunnels Miner, Glacite Commissions, Powder Loop, Powder Nuker, Nuker,
+  Scatha Macro, Excavator Macro, Lobby Hopper, Pingless Mining, Jasper Drill Exploit, Auto Forge
+- **Farming:** Farming Macro (all V5 patterns) + garden jobs: Visitor Macro, Pest Killer, Auto Philip Bonus, Auto Sell, loadouts; Glowing Mushrooms
+- **Foraging / hunting:** Mudworm Nuker, Lushlilac Nuker, Sea Lumie, Pelt Macro, Hunting Helper, Auto Harp
+- **Fishing:** Fishing Macro (Hype), Fishing Helper, Stridersurfer Macro
+- **Rift:** Sun Gecko, Mirrorverse Dance, Living Metal Nuker, Kloon Hacking, Scribe Nuker, Agaricus Cap Triggerbot
+- **Other:** Auto Experiments, Chocolate Factory, Jerry Box Opener, Minion Collector, Route Walker, Auto Combine, Beachballer,
+  Auction Helper, Auto Fusion Repeat, Auto Conversation, Left-click Etherwarp, Cancel Interact, Inventory Walk, Macro Scheduler
+
+**Not ported:** Bazaar to NPC (it prices orders from Hypixel's live Bazaar API, which is wrong for Fakepixel's economy),
+FishOnMC and Wynncraft macros (other servers), AutoBeg (spams players), V5's own Commission Macro and unfinished Foraging Bot
+(Commission Bot and Tree Chopper already do these), and V5's visual-only modules (ESPs, HUD, GIFs, music, Discord).
+
+## Notes
+- Main macros run one at a time (starting one stops the other). Helpers (Auto Experiments, Auto Harp, Auction Helper,
+  Kloon Hacking, Scheduler...) run alongside anything.
+- Each macro can get its own on/off key: Controls -> Key Binds -> **Macro Hub**.
+- **Failsafe:** main macros stop (anvil sound) on an unexpected teleport, a camera move that isn't the bot's, or death.
+- Garden jobs run at the farm's rewarp end point (Rewarp must be on) - turn them on in the Farming Macro's settings.
+- Macro Scheduler: turn it on, then start a macro. It disconnects for breaks and reconnects to the same server; set the
+  rejoin command (default `play skyblock`) to whatever Fakepixel uses.
 - Settings save to `config/macrohub.properties`.
 
-**Install:** remove the separate `ghostbot`, `slayerbot`, `autominer`, `powderassist` and `wardrobekeys` jars first; Macro Hub contains all of them and won't load next to them. Needs Fabric API; Mod Menu is optional.
+**Install:** remove the separate `ghostbot`, `slayerbot`, `autominer`, `powderassist` and `wardrobekeys` jars first.
+Needs Fabric API; Mod Menu is optional. Untested on Fakepixel: coordinates, menu names and NPC names come from
+Hypixel and may differ.
 
 Using macros breaks the rules of most servers and can get your account banned. Use at your own risk.
 
 ## Credits
-Contains code ported from **V5** (https://github.com/V5-Client/V5, GPL-3.0), by the V5 contributors: pathfinding (A*), path walking, rotations, jumps and recovery (Ghost Bot `v5` package), the farming patterns (`FarmingMacro`), and Auto Experiments (`ExperimentsMacro`). Because of that, Macro Hub as a whole is licensed under GPL-3.0 (see LICENSE).
+Contains code ported from **V5** (https://github.com/V5-Client/V5, GPL-3.0), by the V5 contributors: pathfinding (A*),
+path walking, rotations, and every macro listed under "V5 ports". Because of that, Macro Hub as a whole is licensed
+under GPL-3.0 (see LICENSE).
