@@ -84,9 +84,10 @@ public final class V5Camera {
         lastYaw = applyGcd(angleDiff(yaw, lastYaw), lastYaw, gcd, null, null);
         lastPitch = applyGcd(MathHelper.clamp(pitch, -90, 90) - lastPitch, lastPitch, gcd, -90f, 90f);
         lastApplyAt = now;
-        p.setYaw(lastYaw);
-        p.setPitch(lastPitch);
-        GhostBotClient.botTurned(lastYaw - beforeYaw, lastPitch - beforePitch);
+        // through the mouse-look path (like Glide), so the frame-to-frame camera interpolation stays smooth
+        float dYaw = lastYaw - beforeYaw, dPitch = lastPitch - beforePitch;
+        p.changeLookDirection(dYaw / 0.15, dPitch / 0.15);
+        GhostBotClient.botTurned(p.getYaw() - beforeYaw, p.getPitch() - beforePitch);
     }
 
     // ---- Rotations.js (RotationController), entity tracking only
