@@ -114,7 +114,15 @@ public final class DebugDump {
         }
 
         o.add("--- crosshair: " + (c.crosshairTarget == null ? "none" : c.crosshairTarget.getType()
-                + (c.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult eh ? " entity " + MH.label(eh.getEntity()) : "")));
+                + (c.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult eh ? " entity " + MH.label(eh.getEntity()) : "")
+                + (MH.crosshairBlock() != null ? " block " + MH.blockId(c.world.getBlockState(MH.crosshairBlock())) + " at " + MH.crosshairBlock().toShortString() : ""))
+                + "   left click held: " + c.options.attackKey.isPressed());
+        o.add("--- nuker block list: " + HubConfig.str("v5nuker.blocks", ""));
+        java.util.Map<String, Integer> blocks = new java.util.TreeMap<>();
+        for (net.minecraft.util.math.BlockPos b : net.minecraft.util.math.BlockPos.iterate(p.getBlockPos().add(-5, -5, -5), p.getBlockPos().add(5, 5, 5))) {
+            if (!c.world.getBlockState(b).isAir()) blocks.merge(MH.blockId(c.world.getBlockState(b)), 1, Integer::sum);
+        }
+        o.add("--- blocks within 5: " + blocks);
 
         o.add("--- open menu: " + (MH.menu() == null ? "none (screen " + (c.currentScreen == null ? "none" : c.currentScreen.getClass().getSimpleName()) + ")"
                 : "'" + MH.menuTitle() + "'"));

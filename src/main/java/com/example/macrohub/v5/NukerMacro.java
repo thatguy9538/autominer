@@ -100,8 +100,14 @@ public class NukerMacro extends MacroBase {
     @Override
     protected void onTick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         status = "Nuked " + count;
-        if (c.options.attackKey.isPressed()) return;        // you're mining yourself
-        if (b("ground") && !p.isOnGround()) return;
+        if (c.options.attackKey.isPressed()) {               // you're mining yourself
+            status = "Paused while you hold left click (nuked " + count + ")";
+            return;
+        }
+        if (b("ground") && !p.isOnGround()) {
+            status = "Paused in the air (On ground only) - nuked " + count;
+            return;
+        }
         if (b("ability") && abilityReady) {
             abilityReady = false;
             MH.useItem(c);
@@ -117,7 +123,12 @@ public class NukerMacro extends MacroBase {
         if (ticks - last < delay) return;
         recent.values().removeIf(t -> ticks - t > 20);
         BlockPos b = pick(p, w);
-        if (b == null) return;
+        if (b == null) {
+            BlockPos look = MH.crosshairBlock();
+            String id = look == null ? "nothing" : MH.blockId(w.getBlockState(look));
+            status = "No listed blocks in reach (looking at " + id + (list.contains(id) ? ", which is listed but too far" : ", not on your list") + ") - nuked " + count;
+            return;
+        }
         last = ticks;
         Nuke.packet(c, b);
         count++;
