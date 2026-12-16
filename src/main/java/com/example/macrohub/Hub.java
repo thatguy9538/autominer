@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Macro Hub: every macro in one place. Open with Right Shift (changeable in Controls), /hub, or
+ * Macro Hub: every macro in one place. Open with Right Shift (changeable in Controls), /macrohub, or
  * Mod Menu. Only one "exclusive" macro runs at a time: starting one stops the others.
  */
 public class Hub implements ClientModInitializer {
@@ -64,7 +64,7 @@ public class Hub implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> stopAll(c));
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), Hub::renderHud);
         ClientCommandRegistrationCallback.EVENT.register((d, a) -> {
-            for (String root : new String[]{"hub", "macrohub"}) {
+            for (String root : new String[]{"macrohub"}) {
                 d.register(ClientCommandManager.literal(root).executes(c -> {
                     openNextTick = true;                 // the chat screen closes first
                     return 1;

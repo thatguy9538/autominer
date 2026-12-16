@@ -232,7 +232,7 @@ public class HubScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("Macro Hub").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD), width / 2, 8, 0xFFFFFFFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("Right Shift or /hub to open • one macro runs at a time • use at your own risk")
+        ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("Right Shift or /macrohub to open • one macro runs at a time • use at your own risk")
                 .formatted(Formatting.DARK_GRAY), width / 2, 20, 0xFFFFFFFF);
         int catX = 8, catW = 86, listX = catX + catW + 6, listW = 132, panelX = listX + listW + 8;
         int panelW = Math.max(160, width - panelX - 8);

@@ -3,7 +3,7 @@
   "id": "macrohub",
   "version": "${version}",
   "name": "Macro Hub",
-  "description": "Every macro in one place for Fakepixel SkyBlock: Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Farming (V5 patterns), Foraging, Auto Experiments and Wardrobe Keys. Open with Right Shift, /hub or Mod Menu. Includes code ported from V5 (GPL-3.0).",
+  "description": "Every macro in one place for Fakepixel SkyBlock: Ghost Bot, Slayer Bot, Commission Bot, Auto Miner, Powder Assist, Farming (V5 patterns), Foraging, Auto Experiments and Wardrobe Keys. Open with Right Shift, /macrohub or Mod Menu. Includes code ported from V5 (GPL-3.0).",
   "authors": ["exavidy", "Claude", "V5 contributors (ported code)"],
   "license": "GPL-3.0",
   "environment": "client",
