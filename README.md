@@ -1,4 +1,4 @@
-# Macro Hub 2.0.8 (Fabric 1.21.10) - V5 edition
+# Macro Hub 2.0.9 (Fabric 1.21.10) - V5 edition
 
 Every macro in one mod, with one panel to run them all. Made for Fakepixel SkyBlock.
 
@@ -36,6 +36,7 @@ FishOnMC and Wynncraft macros (other servers), AutoBeg (spams players), V5's vis
 - Macro Scheduler: turn it on, then start a macro. It disconnects for breaks and reconnects to the same server; set the
   rejoin command (default `play skyblock`) to whatever Fakepixel uses.
 - Settings save to `config/macrohub.properties`.
+- **Something not working?** Type `/macrohub debug` where it goes wrong (open a menu within 5 s for the second dump), then send `logs/latest.log` or `config/macrohub-debug.txt`.
 
 **Install:** remove the separate `ghostbot`, `slayerbot`, `autominer`, `powderassist`, `wardrobekeys`, `freelook` and `waypointer` jars first.
 Needs Fabric API; Mod Menu is optional. Untested on Fakepixel: coordinates, menu names and NPC names come from

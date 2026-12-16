@@ -62,12 +62,16 @@ public class Hub implements ClientModInitializer {
                 d.register(ClientCommandManager.literal(root).executes(c -> {
                     openNextTick = true;                 // the chat screen closes first
                     return 1;
-                }));
+                }).then(ClientCommandManager.literal("debug").executes(c -> {
+                    DebugDump.request(MinecraftClient.getInstance());
+                    return 1;
+                })));
             }
         });
     }
 
     private static void tick(MinecraftClient client) {
+        DebugDump.tick(client);
         while (openKey.wasPressed()) if (client.currentScreen == null) client.setScreen(new HubScreen(null));
         if (openNextTick && client.currentScreen == null) {
             openNextTick = false;
