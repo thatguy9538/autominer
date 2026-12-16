@@ -215,7 +215,7 @@ public final class V5Camera {
         float timeAlive = startTime > 0 ? (now - startTime) / 1000f : 0;
         float warmup = tracked == null ? 1 : Math.min(timeAlive * 4, 1);
         float damping = Math.min(distance / DAMPING_DIST, 1);
-        float speed = GhostBotClient.turnSpeed * speedMul * (float) Math.sqrt(damping);
+        float speed = GhostBotClient.turnSpeed * speedMul * (com.example.macrohub.Hub.cameraSpeed / 100f) * (float) Math.sqrt(damping);
         float step = (speed * warmup + 10) * dt;
         float ratio = Math.min(distance, step) / distance;
 

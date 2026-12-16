@@ -27,11 +27,13 @@ public final class HubConfig {
         }
         Hub.hud = bool("hub.hud", true);
         Hub.cameraFailsafe = bool("hub.cameraFailsafe", true);
+        Hub.cameraSpeed = integer("hub.cameraSpeed", 100);
     }
 
     public static void save() {
         P.setProperty("hub.hud", String.valueOf(Hub.hud));
         P.setProperty("hub.cameraFailsafe", String.valueOf(Hub.cameraFailsafe));
+        P.setProperty("hub.cameraSpeed", String.valueOf(Hub.cameraSpeed));
         try (var w = Files.newBufferedWriter(file())) {
             P.store(w, "Macro Hub");
         } catch (Exception ignored) {

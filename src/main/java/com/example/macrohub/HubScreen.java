@@ -98,6 +98,19 @@ public class HubScreen extends Screen {
             HubConfig.save();
             clearAndInit();
         }).dimensions(catX, by, catW, 20).build());
+        int[] speeds = {25, 40, 50, 60, 75, 100, 125, 150, 200};
+        int camX = listX + listW + 8, camW = Math.max(100, Math.min(150, width - camX - 8 - 80 - 6));
+        addDrawableChild(ButtonWidget.builder(Text.literal("Camera speed: " + Hub.cameraSpeed + "%"), b -> {
+            int next = speeds[0];
+            for (int sp : speeds) if (sp > Hub.cameraSpeed) {
+                next = sp;
+                break;
+            }
+            Hub.cameraSpeed = next;
+            HubConfig.save();
+            clearAndInit();
+        }).dimensions(camX, by - 24, camW, 20)
+                .tooltip(Tooltip.of(Text.literal("How fast every macro turns your camera. Click to cycle 25% - 200%."))).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Camera failsafe: " + (Hub.cameraFailsafe ? "on" : "off")), b -> {
             Hub.cameraFailsafe = !Hub.cameraFailsafe;
             HubConfig.save();
@@ -145,7 +158,7 @@ public class HubScreen extends Screen {
         // settings rows
         List<Setting> settings = m.settings();
         rowsTotal = settings.size();
-        rowsVisible = Math.max(1, (by - 6 - py) / ROW);
+        rowsVisible = Math.max(1, (by - 40 - py) / ROW);
         scroll = Math.max(0, Math.min(scroll, rowsTotal - rowsVisible));
         int ctrlW = Math.min(130, panelW / 2);
         int ctrlX = panelX + panelW - ctrlW;
@@ -249,7 +262,7 @@ public class HubScreen extends Screen {
             for (int i = 0; i < Math.min(desc.size(), 4); i++) ctx.drawTextWithShadow(textRenderer, desc.get(i), panelX, 50 + i * 10, 0xFFC8C8C8);
             if (rowsTotal > rowsVisible) {
                 ctx.drawTextWithShadow(textRenderer, "scroll for more (" + (scroll + 1) + "-" + Math.min(rowsTotal, scroll + rowsVisible) + "/" + rowsTotal + ")",
-                        panelX, height - 40, 0xFF808080);
+                        panelX, height - 64, 0xFF808080);
             }
         } else {
             ctx.drawTextWithShadow(textRenderer, "Nothing in this category yet.", panelX, 40, 0xFFA0A0A0);

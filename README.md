@@ -1,4 +1,4 @@
-# Macro Hub 2.0.12 (Fabric 1.21.10) - V5 edition
+# Macro Hub 2.0.13 (Fabric 1.21.10) - V5 edition
 
 Every macro in one mod, with one panel to run them all. Made for Fakepixel SkyBlock.
 

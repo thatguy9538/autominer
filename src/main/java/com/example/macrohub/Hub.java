@@ -35,6 +35,8 @@ public class Hub implements ClientModInitializer {
     public static boolean hud = true;
     /** Stop macros when the camera is turned by something other than the bot (e.g. you or a staff check). */
     public static boolean cameraFailsafe = true;
+    /** Camera turn speed for every macro, in percent. */
+    public static int cameraSpeed = 100;
 
     private static KeyBinding openKey;
     private static boolean openNextTick = false;
