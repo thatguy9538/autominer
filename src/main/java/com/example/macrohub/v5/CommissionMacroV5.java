@@ -389,8 +389,12 @@ public class CommissionMacroV5 extends MacroBase {
         }
         p.swingHand(net.minecraft.util.Hand.MAIN_HAND);
         claimStep = 3;
-        claimAt = System.currentTimeMillis() + 700;
+        claimAt = System.currentTimeMillis() + 300;
+        clickedNpcAt = System.currentTimeMillis();
+        menuSeenAt = 0;
     }
+
+    private long clickedNpcAt = 0, menuSeenAt = 0;
 
     private void claim(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         if (nowMs < claimAt) return;
@@ -442,7 +446,9 @@ public class CommissionMacroV5 extends MacroBase {
                 claimTarget = e;
                 V5Camera.lookAtAngles(p, a[0], a[1], 2.5f, () -> {
                     if (!on || claimStep != 9) return;
-                    clickNpc(c, p);
+                    // let the aim settle before clicking, so the server registers it
+                    claimStep = 10;
+                    claimAt = System.currentTimeMillis() + 450 + (long) (Math.random() * 300);
                 });
             }
             case 4 -> {
@@ -451,21 +457,27 @@ public class CommissionMacroV5 extends MacroBase {
             }
             case 9 -> {
                 // the camera never finished turning: click anyway
-                if (nowMs >= claimAt) {
-                    V5Camera.stop();
-                    clickNpc(c, p);
-                }
+                V5Camera.stop();
+                claimStep = 10;
+                claimAt = nowMs + 400;
             }
+            case 10 -> clickNpc(c, p);
             case 3 -> {
                 if (!MH.menuTitle().contains("Commission")) {
-                    if (nowMs - claimAt > 2500) claimStep = 2;
+                    // give the server time to open the menu before clicking the NPC again
+                    if (nowMs - clickedNpcAt > 4000) claimStep = 2;
+                    return;
+                }
+                if (menuSeenAt == 0) {
+                    menuSeenAt = nowMs;
+                    claimAt = nowMs + 600;
                     return;
                 }
                 for (int i = 0; i < MH.menuSize(); i++) {
                     String lore = MH.loreText(MH.slot(i));
                     if (lore.contains("COMPLETED") || lore.toLowerCase().contains("click to claim")) {
                         MH.click(i);
-                        claimAt = nowMs + 400;
+                        claimAt = nowMs + 700 + (long) (Math.random() * 300);
                         return;
                     }
                 }
