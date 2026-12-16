@@ -60,6 +60,7 @@ public class CommissionMacroV5 extends MacroBase {
     private long pauseUntil = 0, areaCheck = 0, claimAt = 0;
     private int claimStep = 0, done = 0;
     private boolean emissaries = true;
+    private int busyTries = 0;
 
     public CommissionMacroV5(MiningBotMacro miningBot, CombatBotMacro combat) {
         super("v5commissions", "Commission Macro", "Mining", "V5's Commission Macro: does Dwarven Mines commissions - mining (Mithril/Titanium), "
@@ -240,10 +241,9 @@ public class CommissionMacroV5 extends MacroBase {
 
     private void choose(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         if (!MH.area().equals("Dwarven Mines")) {
-            if (nowMs - areaCheck > 10000) {
-                Hub.say(c, "Not in the Dwarven Mines, warping...");
-                Failsafe.expectTeleport(15000);
-                MH.command("warp forge");
+            status = "Waiting - go to the Dwarven Mines";
+            if (nowMs - areaCheck > 30000) {
+                Hub.say(c, "Not in the Dwarven Mines - go there and it will start.");
                 areaCheck = nowMs;
             }
             return;
@@ -280,8 +280,9 @@ public class CommissionMacroV5 extends MacroBase {
         List<Integer> order = new ArrayList<>();
         for (int k = 0; k < tasks.size(); k++) order.add(k);
         order.sort((a, b) -> tasks.get(a).cost - tasks.get(b).cost);
+        boolean ignoreAvoid = busyTries >= 3;
         for (int k : order) {
-            List<int[]> wps = safe(w, p, waypoints(tasks.get(k)));
+            List<int[]> wps = ignoreAvoid ? new ArrayList<>(List.of(waypoints(tasks.get(k)))) : safe(w, p, waypoints(tasks.get(k)));
             if (wps.isEmpty()) continue;
             task = tasks.get(k);
             current = names.get(k);
@@ -290,12 +291,12 @@ public class CommissionMacroV5 extends MacroBase {
             Hub.say(c, "Starting " + current + ".");
             travel = new Travel(new BlockPos(near[0], near[1], near[2]), b("ether"));
             st = "travel";
+            busyTries = 0;
             return;
         }
-        Hub.say(c, "No free veins! Finding a new lobby.");
-        Failsafe.expectTeleport(15000);
-        MH.command("hub");
-        pause(80);
+        busyTries++;
+        Hub.say(c, busyTries >= 3 ? "All veins still taken - going anyway." : "No free veins, waiting a few seconds...");
+        pause(100);
     }
 
     private void startMining(MinecraftClient c, ClientPlayerEntity p) {
