@@ -120,6 +120,7 @@ public class FarmingMacro extends Macro {
         HubConfig.put("farm.trigger", triggerRadius);
         HubConfig.put("farm.start", rewarpStart == null ? "" : rewarpStart[0] + "," + rewarpStart[1] + "," + rewarpStart[2]);
         HubConfig.put("farm.end", rewarpEnd == null ? "" : rewarpEnd[0] + "," + rewarpEnd[1] + "," + rewarpEnd[2]);
+        com.example.macrohub.v5.GardenTasks.save();
         HubConfig.save();
     }
 
@@ -141,6 +142,7 @@ public class FarmingMacro extends Macro {
         s.add(new Setting.Info(() -> "Rewarp start: " + fmt(rewarpStart) + "   end: " + fmt(rewarpEnd)));
         s.add(new Setting.Action("Set rewarp start here", "Stand where /warp garden puts you", () -> rewarpStart = here()));
         s.add(new Setting.Action("Set rewarp end here", "Stand at the end of the farm", () -> rewarpEnd = here()));
+        com.example.macrohub.v5.GardenTasks.addSettings(s);
     }
 
     private static String fmt(double[] p) {
@@ -163,6 +165,7 @@ public class FarmingMacro extends Macro {
 
     @Override
     public String status() {
+        if ("Tasks".equals(mode)) return "Garden jobs: " + (task != null ? task.getClass().getSimpleName() + " " + task.state : taskPhase);
         return "Rewarping".equals(mode) ? "Rewarping" : pattern + ": " + (rotating ? "turning" : state);
     }
 
@@ -188,6 +191,9 @@ public class FarmingMacro extends Macro {
     @Override
     public void stop(MinecraftClient c) {
         running = false;
+        if (task != null) task.stop(c);
+        task = null;
+        tasks.clear();
         V5Camera.stop();
         rotating = false;
         Keys.releaseAll(c);
@@ -223,6 +229,10 @@ public class FarmingMacro extends Macro {
             startDelay--;
             return;
         }
+        if ("Tasks".equals(mode)) {
+            tickTasks(c, p);
+            return;
+        }
         if (c.currentScreen != null && !"Rewarping".equals(mode)) {
             stationaryTicks = 0;
             guiGrace = Math.max(guiGrace, 5);
@@ -232,8 +242,8 @@ public class FarmingMacro extends Macro {
             tickRewarp(c, p);
             return;
         }
-        if (rewarp && atPoint(p, rewarpEnd)) {
-            beginRewarp(c);
+        if (rewarp && (atPoint(p, rewarpEnd) || com.example.macrohub.v5.GardenTasks.wantPests())) {
+            beginTasks(c, p);
             return;
         }
         if (V5Camera.turning()) {
@@ -450,5 +460,93 @@ public class FarmingMacro extends Macro {
         p.networkHandler.sendChatCommand("warp garden");
         rewarpAttempts++;
         nextActionAt = System.currentTimeMillis() + 10_000;
+    }
+
+    // ================= RewarpHandler.js (barn / pest jobs) =================
+
+    private final java.util.List<com.example.macrohub.v5.GardenTasks.Task> tasks = new java.util.ArrayList<>();
+    private com.example.macrohub.v5.GardenTasks.Task task = null;
+    private String taskPhase = "";
+    private boolean needBarn = false, sellAfter = false;
+    private int pendingLoadout = 1;
+
+    private void beginTasks(MinecraftClient c, ClientPlayerEntity p) {
+        Keys.stopMoving(c);
+        c.options.attackKey.setPressed(false);
+        tasks.clear();
+        task = null;
+        boolean visitors = com.example.macrohub.v5.GardenTasks.wantVisitors();
+        boolean philip = com.example.macrohub.v5.GardenTasks.wantPhilip(p);
+        boolean pests = com.example.macrohub.v5.GardenTasks.wantPests();
+        if (visitors) {
+            tasks.add(new com.example.macrohub.v5.GardenTasks.AutoSell());
+            tasks.add(new com.example.macrohub.v5.GardenTasks.Visitors());
+        }
+        if (philip) tasks.add(new com.example.macrohub.v5.GardenTasks.Philip());
+        if (pests) {
+            tasks.add(new com.example.macrohub.v5.GardenTasks.PestKiller());
+            tasks.add(new com.example.macrohub.v5.GardenTasks.AutoSell());
+        }
+        needBarn = visitors || (philip && com.example.macrohub.v5.GardenTasks.philipMethod.equals("Pathfind"));
+        if (tasks.isEmpty()) {
+            beginRewarp(c);
+            return;
+        }
+        mode = "Tasks";
+        pendingLoadout = visitors ? com.example.macrohub.v5.GardenTasks.visitorLoadout : 0;
+        taskPhase = needBarn ? "barn" : "next";
+        nextActionAt = System.currentTimeMillis() + 300 + rng.nextInt(300);
+    }
+
+    private void tickTasks(MinecraftClient c, ClientPlayerEntity p) {
+        long now = System.currentTimeMillis();
+        switch (taskPhase) {
+            case "barn" -> {
+                if (now < nextActionAt) return;
+                if (pendingLoadout > 0 && !com.example.macrohub.v5.GardenTasks.Loadouts.select(pendingLoadout)) return;
+                Failsafe.expectTeleport(6000);
+                p.networkHandler.sendChatCommand("tptoplot barn");
+                taskPhase = "landing";
+                nextActionAt = now + 1500;
+            }
+            case "landing" -> {
+                c.options.sneakKey.setPressed(!p.isOnGround());
+                if (!p.isOnGround()) nextActionAt = Math.max(nextActionAt, now + 250);
+                else if (now >= nextActionAt) {
+                    c.options.sneakKey.setPressed(false);
+                    taskPhase = "next";
+                }
+            }
+            case "next" -> {
+                while (!tasks.isEmpty()) {
+                    com.example.macrohub.v5.GardenTasks.Task t = tasks.get(0);
+                    if (t instanceof com.example.macrohub.v5.GardenTasks.AutoSell && !com.example.macrohub.v5.GardenTasks.AutoSell.should(p)) {
+                        tasks.remove(0);
+                        continue;
+                    }
+                    if (t instanceof com.example.macrohub.v5.GardenTasks.PestKiller
+                            && !com.example.macrohub.v5.GardenTasks.Loadouts.select(com.example.macrohub.v5.GardenTasks.pestLoadout)) return;
+                    tasks.remove(0);
+                    if (t.start(c)) {
+                        task = t;
+                        taskPhase = "run";
+                        return;
+                    }
+                }
+                taskPhase = "loadout";
+            }
+            case "run" -> {
+                if (task.tick(c, p)) {
+                    task.stop(c);
+                    task = null;
+                    taskPhase = "next";
+                }
+            }
+            case "loadout" -> {
+                if (!com.example.macrohub.v5.GardenTasks.Loadouts.select(com.example.macrohub.v5.GardenTasks.farmLoadout)) return;
+                beginRewarp(c);
+            }
+            default -> beginRewarp(c);
+        }
     }
 }

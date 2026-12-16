@@ -103,7 +103,10 @@ public final class MH {
         List<String> out = new ArrayList<>();
         MinecraftClient c = mc();
         if (c.getNetworkHandler() == null) return out;
-        for (PlayerListEntry e : c.getNetworkHandler().getPlayerList()) {
+        List<PlayerListEntry> entries = new ArrayList<>(c.getNetworkHandler().getPlayerList());
+        entries.sort(java.util.Comparator.<PlayerListEntry>comparingInt(e -> -e.getListOrder())
+                .thenComparing(e -> e.getScoreboardTeam() == null ? "" : e.getScoreboardTeam().getName()));
+        for (PlayerListEntry e : entries) {
             Text d = e.getDisplayName();
             if (d != null) out.add(strip(d.getString()).trim());
         }
@@ -418,5 +421,45 @@ public final class MH {
         } catch (Exception e) {
             return Double.NaN;
         }
+    }
+
+    // ---------------------------------------------------------------- signs
+
+    /** True while a sign editor is open. */
+    public static boolean signOpen() {
+        return mc().currentScreen instanceof net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen;
+    }
+
+    /** Writes text on a sign line (0-3) of the open sign editor and closes it (which sends it). */
+    public static boolean writeSign(int line, String text) {
+        if (!(mc().currentScreen instanceof net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen sc)) return false;
+        String[] m = ((com.example.macrohub.mixin.SignScreenAccessor) sc).macrohub$messages();
+        m[line] = text;
+        sc.close();
+        return true;
+    }
+
+    /** First empty slot count in the main inventory (0-35). */
+    public static int freeSlots(ClientPlayerEntity p) {
+        int n = 0;
+        for (int i = 0; i < 36; i++) if (p.getInventory().getStack(i).isEmpty()) n++;
+        return n;
+    }
+
+    /** Line after a header in the tab list ("Visitors:", "Pests:"...), until a blank line. */
+    public static List<String> tabSection(String header, int max) {
+        List<String> t = tab(), out = new ArrayList<>();
+        int start = -1;
+        for (int i = 0; i < t.size(); i++) if (t.get(i).contains(header)) {
+            start = i;
+            break;
+        }
+        if (start < 0) return out;
+        for (int i = start + 1; i < t.size() && out.size() < max; i++) {
+            String x = t.get(i).trim();
+            if (x.isEmpty()) break;
+            out.add(x);
+        }
+        return out;
     }
 }

@@ -40,5 +40,18 @@ public final class V5Macros {
         out.add(new JerryBoxMacro());
         out.add(new MinionCollector());
         out.add(new RouteWalkerMacro());
+        out.add(new SmallHelpers.AutoFusionRepeat());
+        out.add(new SmallHelpers.AuctionHelper());
+        out.add(new SmallHelpers.AutoConversation());
+        out.add(new SmallHelpers.LeftClickEtherwarp());
+        out.add(new SmallHelpers.CancelInteract());
+        out.add(new SmallHelpers.InventoryWalk());
+        // foraging
+        out.add(new SmallHelpers.AutoHarp());
+        out.add(new SmallHelpers.HuntingHelper());
+        // rift
+        out.add(new SmallHelpers.AgaricusCap());
+        out.add(new SmallHelpers.KloonHacking());
+        out.add(new SmallHelpers.ScribeNuker());
     }
 }
