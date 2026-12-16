@@ -245,10 +245,29 @@ public class CommissionMacroV5 extends MacroBase {
             case "slayer" -> {
                 String n = current;
                 List<String> mobs = n.equals("Goblin Slayer") ? List.of("Goblin", "Weakling", "Knifethrower", "Fireslinger")
-                        : n.equals("Treasure Hoarder Puncher") ? List.of("Treasure Hunter", "Treasure Hoarder") : List.of("Ice Walker", "Glacite Walker");
+                        : n.equals("Treasure Hoarder Puncher") ? List.of("Treasure Hunter", "Treasure Hoarder") : List.of("Walker");
                 if (n.equals("Goblin Slayer")) p.getInventory().setSelectedSlot(i("weapon") - 1);
                 else MH.hold(p, "Drill", "Pickaxe", "Gauntlet");
-                combat.driveExternally(c, p, w, mobs);
+                boolean any = !MH.mobs(w, p, 48, x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, mobs.toArray(new String[0])).isEmpty();
+                if (!any) {
+                    // no mobs here yet: go to the spawn area and wait there
+                    combat.halt(c);
+                    int[] wp = task.waypoints[0];
+                    Vec3d spot = new Vec3d(wp[0] + 0.5, wp[1], wp[2] + 0.5);
+                    if (p.getEntityPos().distanceTo(spot) > 8) {
+                        if (walker == null) walkTo(new BlockPos(wp[0], wp[1], wp[2]), 4);
+                        if (!walking(c) && lastWalk == com.example.ghostbot.Walker.Result.FAILED) pause(20);
+                        status = "Walking to " + current + " spawns";
+                    } else {
+                        stopWalking(c);
+                        Keys.stopMoving(c);
+                        status = "Waiting for " + String.join("/", mobs) + " to spawn";
+                    }
+                    return;
+                }
+                stopWalking(c);
+                combat.driveExternally(c, p, w, mobs, 48);
+                status = "Slayer: " + combat.status();
             }
             case "sell" -> sell(c);
             case "claim" -> claim(c, p, w);
@@ -310,6 +329,11 @@ public class CommissionMacroV5 extends MacroBase {
             int[] near = wps.get(0);
             for (int[] x : wps) if (p.getEntityPos().distanceTo(new Vec3d(x[0], x[1], x[2])) < p.getEntityPos().distanceTo(new Vec3d(near[0], near[1], near[2]))) near = x;
             Hub.say(c, "Starting " + current + ".");
+            busyTries = 0;
+            if (task.type.equals("SLAYER")) {
+                st = "slayer";
+                return;
+            }
             travel = new Travel(new BlockPos(near[0], near[1], near[2]), b("ether"));
             st = "travel";
             busyTries = 0;

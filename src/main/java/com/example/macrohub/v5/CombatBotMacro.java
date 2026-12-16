@@ -74,6 +74,7 @@ public class CombatBotMacro extends MacroBase {
 
     /** Set by another macro (V5's setExternalTargets): only these names, presets ignored. */
     List<String> forceNames = null;
+    private int forceRange = 0;
 
     /** Stops Combat Bot's walking (for Sun Gecko). */
     void halt(MinecraftClient c) {
@@ -82,6 +83,12 @@ public class CombatBotMacro extends MacroBase {
 
     /** Runs one tick of combat for another macro (Sun Gecko), without turning Combat Bot on. */
     void driveExternally(MinecraftClient c, ClientPlayerEntity p, ClientWorld w, List<String> names) {
+        driveExternally(c, p, w, names, 0);
+    }
+
+    /** Same, searching this far for targets (0 = Combat Bot's own search range). */
+    void driveExternally(MinecraftClient c, ClientPlayerEntity p, ClientWorld w, List<String> names, int range) {
+        forceRange = range;
         settings();
         nowMs = System.currentTimeMillis();
         ticks++;
@@ -90,12 +97,13 @@ public class CombatBotMacro extends MacroBase {
             onTick(c, p, w);
         } finally {
             forceNames = null;
+            forceRange = 0;
         }
     }
 
     private List<LivingEntity> candidates(ClientPlayerEntity p, ClientWorld w) {
         if (forceNames != null) {
-            List<LivingEntity> out = new ArrayList<>(MH.mobs(w, p, i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, forceNames.toArray(new String[0])));
+            List<LivingEntity> out = new ArrayList<>(MH.mobs(w, p, forceRange > 0 ? forceRange : i("range"), x -> !(x instanceof PlayerEntity) && x.getHealth() > 0, forceNames.toArray(new String[0])));
             out.removeIf(e -> blacklist.containsKey(e.getUuid()));
             return out;
         }
