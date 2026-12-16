@@ -7,6 +7,7 @@ import com.example.macrohub.Setting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.EndermanEntity;
@@ -148,12 +149,24 @@ public class CombatBotMacro extends MacroBase {
         stopWalking(c);
         Vec3d aim = target.getBoundingBox().getCenter();
         MH.aim(p, aim, i("turn") / 10f);
-        if (d > 3.2) Keys.move(c, p, MH.angles(p.getEyePos(), aim)[0], true, MH.needJump(p));
+        // melee reach is measured from your eyes to the mob's hitbox (3 blocks); get well inside it
+        boolean ranged = s("button").equals("Right Click");
+        net.minecraft.util.math.Box bb = target.getBoundingBox();
+        Vec3d eye = p.getEyePos();
+        double rx = Math.max(Math.max(bb.minX - eye.x, 0), eye.x - bb.maxX), ry = Math.max(Math.max(bb.minY - eye.y, 0), eye.y - bb.maxY),
+                rz = Math.max(Math.max(bb.minZ - eye.z, 0), eye.z - bb.maxZ);
+        double reach = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (ranged ? d > 4.5 : reach > 2.6) Keys.move(c, p, MH.angles(p.getEyePos(), aim)[0], true, MH.needJump(p));
         else Keys.stopMoving(c);
-        if (d < 4.5 && MH.angleTo(p, aim) < 25 && nowMs >= nextAttack) {
-            if (s("button").equals("Right Click")) MH.useItem(c);
-            else if (MH.lookingAt(target)) MH.attack(c, target);
-            else p.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        boolean inRange = ranged ? d < 6 : reach <= 2.95;
+        if (inRange && MH.angleTo(p, aim) < 30 && nowMs >= nextAttack) {
+            if (ranged) MH.useItem(c);
+            else {
+                // hit the mob itself even if the crosshair is on its name tag or a mob in front of it
+                Entity hit = c.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult eh ? eh.getEntity() : null;
+                MH.attack(c, hit instanceof LivingEntity le && !(hit instanceof net.minecraft.entity.decoration.ArmorStandEntity)
+                        && candidates(p, w).contains(le) ? hit : target);
+            }
             nextAttack = nowMs + 1000 / Math.max(1, i("cps")) + (long) (Math.random() * 30);
         }
     }
