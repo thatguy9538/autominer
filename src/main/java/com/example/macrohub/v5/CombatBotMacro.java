@@ -74,6 +74,11 @@ public class CombatBotMacro extends MacroBase {
     /** Set by another macro (V5's setExternalTargets): only these names, presets ignored. */
     List<String> forceNames = null;
 
+    /** Stops Combat Bot's walking (for Sun Gecko). */
+    void halt(MinecraftClient c) {
+        stopWalking(c);
+    }
+
     /** Runs one tick of combat for another macro (Sun Gecko), without turning Combat Bot on. */
     void driveExternally(MinecraftClient c, ClientPlayerEntity p, ClientWorld w, List<String> names) {
         settings();

@@ -63,7 +63,7 @@ public class SunGeckoMacro extends MacroBase {
 
     @Override
     protected void onStop(MinecraftClient c) {
-        combat.stopWalking(c);
+        combat.halt(c);
     }
 
     @Override
@@ -222,7 +222,7 @@ public class SunGeckoMacro extends MacroBase {
 
     private void fight(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         if (p.getEntityPos().distanceTo(COMBAT) > 100) {
-            combat.stopWalking(c);
+            combat.halt(c);
             Keys.releaseAll(c);
             st = "determine";
             return;
