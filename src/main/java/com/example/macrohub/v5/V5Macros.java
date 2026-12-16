@@ -32,6 +32,7 @@ public final class V5Macros {
         CombatBotMacro combat = new CombatBotMacro();
         out.add(combat);
         out.add(new VoidgloomHelper());
+        out.add(new RatMacro());
         // fishing
         out.add(new FishingHypeMacro());
         out.add(new FishingHelperMacro());
@@ -54,6 +55,7 @@ public final class V5Macros {
         // foraging
         out.add(new SmallHelpers.AutoHarp());
         out.add(new SmallHelpers.HuntingHelper());
+        out.add(new PeltMacro());
         out.add(new GalateaMacros.Mudworm());
         out.add(new GalateaMacros.LushLilac());
         out.add(new GalateaMacros.SeaLumie());
