@@ -40,6 +40,10 @@ public final class V5Macros {
         out.add(new JerryBoxMacro());
         out.add(new MinionCollector());
         out.add(new RouteWalkerMacro());
+        out.add(new AutoForgeMacro());
+        out.add(new AutoCombineMacro());
+        out.add(new BeachBallerMacro());
+        out.add(new SchedulerMacro());
         out.add(new SmallHelpers.AutoFusionRepeat());
         out.add(new SmallHelpers.AuctionHelper());
         out.add(new SmallHelpers.AutoConversation());
