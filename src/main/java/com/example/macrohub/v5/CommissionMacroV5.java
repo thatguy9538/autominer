@@ -191,7 +191,7 @@ public class CommissionMacroV5 extends MacroBase {
             if (r > 0) {
                 for (Entity e : w.getEntities()) {
                     if (e == p) continue;
-                    boolean player = e instanceof PlayerEntity && e.getUuid().version() == 4;
+                    boolean player = e instanceof PlayerEntity && MH.realPlayer(e);
                     if (!player && !MH.label(e).contains("Crystal Sentry")) continue;
                     if (e.getEntityPos().distanceTo(new Vec3d(wp[0], wp[1], wp[2])) < r) bad = true;
                 }

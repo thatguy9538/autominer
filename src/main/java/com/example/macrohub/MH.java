@@ -139,7 +139,7 @@ public final class MH {
             String t = l.trim();
             for (String key : new String[]{"Area:", "Island:", "Dungeon:"}) {
                 int i = t.indexOf(key);
-                if (i >= 0 && i < 4) return normIsland(t.substring(i + key.length()).trim());
+                if (i >= 0 && i < 4) return islandOf(normIsland(t.substring(i + key.length()).trim()));
             }
         }
         // no Area line in the tab list (Fakepixel can hide it): work it out from the sidebar's location
@@ -530,6 +530,9 @@ public final class MH {
     public static boolean realPlayer(Entity e) {
         if (!(e instanceof net.minecraft.entity.player.PlayerEntity)) return false;
         if (e == mc().player) return true;
+        // Fakepixel's player-model mobs have a blank name (and are even in the tab list, as blank lines)
+        String n = e.getName().getString();
+        if (n == null || n.isBlank()) return false;
         if (e.getUuid().version() != 4) return false;
         return mc().getNetworkHandler() == null || mc().getNetworkHandler().getPlayerListEntry(e.getUuid()) != null;
     }
