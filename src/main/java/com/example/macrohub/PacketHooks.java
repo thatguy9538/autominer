@@ -1,0 +1,43 @@
+package com.example.macrohub;
+
+import net.minecraft.network.packet.Packet;
+import net.minecraft.particle.ParticleEffect;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+
+/** Packet listeners for the V5 ports (particles the server spawns, packets we send). */
+public final class PacketHooks {
+
+    private PacketHooks() {
+    }
+
+    public interface ParticleListener {
+        void onParticle(ParticleEffect type, double x, double y, double z);
+    }
+
+    public static final List<ParticleListener> PARTICLES = new CopyOnWriteArrayList<>();
+    /** Return true to cancel the outgoing packet. */
+    public static final List<Predicate<Packet<?>>> SEND = new CopyOnWriteArrayList<>();
+
+    public static void particle(ParticleEffect type, double x, double y, double z) {
+        for (ParticleListener l : PARTICLES) {
+            try {
+                l.onParticle(type, x, y, z);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    public static boolean send(Packet<?> p) {
+        boolean cancel = false;
+        for (Predicate<Packet<?>> l : SEND) {
+            try {
+                cancel |= l.test(p);
+            } catch (Exception ignored) {
+            }
+        }
+        return cancel;
+    }
+}

@@ -1,0 +1,32 @@
+package com.example.macrohub.v5;
+
+import com.example.macrohub.Macro;
+
+import java.util.List;
+
+/** Every V5 macro port, in the order shown in the hub. */
+public final class V5Macros {
+
+    private V5Macros() {
+    }
+
+    public static void register(List<Macro> out) {
+        // mining
+        out.add(new MiningBotMacro());
+        out.add(new GemstoneMacro());
+        out.add(new OreMacro());
+        TunnelsMinerMacro tunnels = new TunnelsMinerMacro();
+        out.add(tunnels);
+        out.add(new GlaciteCommissionMacro(tunnels));
+        out.add(new PowderLoopMacro());
+        out.add(new PowderNukerMacro());
+        out.add(new NukerMacro());
+        out.add(new ScathaMacro());
+        out.add(new ExcavatorMacro());
+        out.add(new LobbyHopperMacro());
+        out.add(new PinglessMining());
+        out.add(new JasperDrillExploit());
+        // farming
+        out.add(new GlowingMushroomMacro());
+    }
+}

@@ -50,6 +50,7 @@ public class Hub implements ClientModInitializer {
         MACROS.add(new ForagingMacro());
         MACROS.add(new ExperimentsMacro());
         MACROS.add(new WardrobeTool());
+        com.example.macrohub.v5.V5Macros.register(MACROS);
 
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.macrohub.open",
@@ -88,7 +89,7 @@ public class Hub implements ClientModInitializer {
         for (Macro started : now) {
             if (wasRunning.contains(started) || !started.exclusive()) continue;
             for (Macro other : now) {
-                if (other != started && other.exclusive() && other.running()) {
+                if (other != started && other.exclusive() && other.running() && other.managedBy != started && started.managedBy != other) {
                     other.stop(client);
                     say(client, "Stopped " + other.name + " (started " + started.name + ").");
                 }

@@ -12,6 +12,8 @@ public abstract class Macro {
     public final String id, name, category, description;
     /** Its toggle key (Options > Controls > Key Binds > Macro Hub). */
     public KeyBinding key;
+    /** Set while another macro is driving this one (it may then run alongside it). */
+    public Macro managedBy = null;
     private List<Setting> settings;
 
     protected Macro(String id, String name, String category, String description) {

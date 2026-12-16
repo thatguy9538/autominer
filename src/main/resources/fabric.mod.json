@@ -18,7 +18,7 @@
     ],
     "modmenu": ["com.example.macrohub.ModMenuIntegration"]
   },
-  "mixins": ["ghostbot.mixins.json", "slayerbot.mixins.json", "autominer.mixins.json", "powderassist.mixins.json"],
+  "mixins": ["ghostbot.mixins.json", "slayerbot.mixins.json", "autominer.mixins.json", "powderassist.mixins.json", "macrohub.mixins.json"],
   "depends": { "fabricloader": ">=0.17.0", "minecraft": "~1.21.10", "java": ">=21", "fabric-api": "*" },
   "suggests": { "modmenu": "*" },
   "breaks": { "ghostbot": "*", "slayerbot": "*", "autominer": "*", "powderassist": "*", "wardrobekeys": "*" }
