@@ -222,6 +222,10 @@ public class CommissionMacroV5 extends MacroBase {
         switch (st) {
             case "choose" -> choose(c, p, w);
             case "travel" -> {
+                if (travel == null) {
+                    st = "choose";
+                    return;
+                }
                 Travel.Result r = travel.tick(c);
                 if (r == Travel.Result.WORKING) return;
                 travel = null;
@@ -440,6 +444,10 @@ public class CommissionMacroV5 extends MacroBase {
                 } else claimStep = 2;
             }
             case 1 -> {
+                if (travel == null) {
+                    claimStep = 2;
+                    return;
+                }
                 Travel.Result r = travel.tick(c);
                 if (r == Travel.Result.WORKING) return;
                 travel = null;

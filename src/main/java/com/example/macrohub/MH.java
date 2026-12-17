@@ -531,7 +531,8 @@ public final class MH {
         if (!(e instanceof net.minecraft.entity.player.PlayerEntity)) return false;
         if (e == mc().player) return true;
         // Fakepixel's player-model mobs have a blank name (and are even in the tab list, as blank lines)
-        String n = e.getName().getString();
+        // (the name can be only colour codes, e.g. "§r", which still shows as nothing)
+        String n = strip(e.getName().getString());
         if (n == null || n.isBlank()) return false;
         if (e.getUuid().version() != 4) return false;
         return mc().getNetworkHandler() == null || mc().getNetworkHandler().getPlayerListEntry(e.getUuid()) != null;
