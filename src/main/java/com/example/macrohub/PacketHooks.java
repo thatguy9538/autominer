@@ -33,6 +33,18 @@ public final class PacketHooks {
         }
     }
 
+    /** Single, motionless particles (count 1, no spread, no speed) - e.g. Precision Mining's target. */
+    public static final List<ParticleListener> POINT_PARTICLES = new CopyOnWriteArrayList<>();
+
+    public static void pointParticle(ParticleEffect type, double x, double y, double z) {
+        for (ParticleListener l : POINT_PARTICLES) {
+            try {
+                l.onParticle(type, x, y, z);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     public static void particle(ParticleEffect type, double x, double y, double z) {
         for (ParticleListener l : PARTICLES) {
             try {

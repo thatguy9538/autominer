@@ -100,6 +100,8 @@ public class BlockMiner {
     public double reach = 4.5, approachReach = 8;
     public boolean movement = true, sneakWhileMining = false, useAbility = true;
     public float turnSpeed = 1.6f;
+    /** HOTM Precision Mining: aim at the particle on the block you're mining (V5's "Precision Miner"). */
+    public boolean precisionMining = true;
     /** Extra filter (e.g. stay inside a vein / route). */
     public Predicate<BlockPos> allow = b -> true;
     /** Tool to hold ("" = whatever you hold). */
@@ -109,6 +111,41 @@ public class BlockMiner {
 
     private BlockPos target = null;
     private Vec3d aim = null;
+    private Vec3d precisionAim = null;
+    private BlockPos precisionBlock = null;
+    private long precisionUntil = 0;
+    private boolean precisionBoosted = false;
+    private final PacketHooks.ParticleListener precisionListener = this::onPointParticle;
+    private boolean listening = false;
+
+    /** V5 onPrecisionMinerParticle: crit = the spot to look at, happy villager = you're on it (+30% speed). */
+    private void onPointParticle(net.minecraft.particle.ParticleEffect type, double x, double y, double z) {
+        if (!precisionMining || target == null) return;
+        boolean crit = type.getType() == net.minecraft.particle.ParticleTypes.CRIT;
+        boolean happy = type.getType() == net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER;
+        if (!crit && !happy) return;
+        BlockPos t = target;
+        // the particle sits on the surface of the block being mined
+        if (x < t.getX() - 0.6 || x > t.getX() + 1.6 || y < t.getY() - 0.6 || y > t.getY() + 1.6 || z < t.getZ() - 0.6 || z > t.getZ() + 1.6) return;
+        precisionAim = new Vec3d(x, y, z);
+        precisionBlock = t;
+        precisionBoosted = happy;
+        precisionUntil = System.currentTimeMillis() + 500;
+    }
+
+    /** The particle point if it's fresh, on the current block, in reach and the ray to it hits that block. */
+    private Vec3d precision(ClientPlayerEntity p, ClientWorld w) {
+        if (!precisionMining || precisionAim == null || target == null || !target.equals(precisionBlock) || System.currentTimeMillis() > precisionUntil) return null;
+        Vec3d eye = p.getEyePos();
+        Vec3d d = precisionAim.subtract(eye);
+        double len = d.length();
+        if (len == 0 || len > reach + 0.3) return null;
+        Vec3d end = eye.add(d.multiply((len + 0.25) / len));
+        net.minecraft.util.hit.BlockHitResult hit = w.raycast(new net.minecraft.world.RaycastContext(eye, end,
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || !hit.getBlockPos().equals(target)) return null;
+        return precisionAim;
+    }
     private long since = 0, abilityReadyAt = 0;
     private boolean abilityReady = false, approaching = false;
     private final Map<BlockPos, Long> skip = new HashMap<>();
@@ -130,6 +167,7 @@ public class BlockMiner {
         skip.clear();
         c.options.attackKey.setPressed(false);
         c.options.sneakKey.setPressed(false);
+        precisionAim = null;
     }
 
     private int cost(BlockState s) {
@@ -165,6 +203,10 @@ public class BlockMiner {
      */
     public boolean tick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         long now = System.currentTimeMillis();
+        if (!listening) {
+            PacketHooks.POINT_PARTICLES.add(precisionListener);
+            listening = true;
+        }
         skip.values().removeIf(t -> t < now);
         if (tool.length > 0 && !MH.holding(p, tool) && !MH.hold(p, tool)) {
             status = "No mining tool in your hotbar";
@@ -185,7 +227,7 @@ public class BlockMiner {
             if (cost(s) < 0) {
                 mined++;
                 target = null;
-            } else if (now - since > Math.max(2500, breakTicks(s) * 100L + 1500)) {
+            } else if (now - since > Math.max(2500, (long) (breakTicks(s) * (precisionBoosted ? 0.77 : 1) * 100L) + 1500)) {
                 skip.put(target, now + 8000);
                 target = null;
             } else {
@@ -226,11 +268,14 @@ public class BlockMiner {
             Keys.stopMoving(c);
             approaching = false;
         }
+        Vec3d pm = precision(p, w);
+        if (pm != null) aim = pm;
         MH.aim(p, aim, turnSpeed);
         boolean onIt = MH.lookingAt(target);
         c.options.attackKey.setPressed(onIt || (MH.angleTo(p, aim) < 6 && !V5Camera.turning()));
         c.options.sneakKey.setPressed(sneakWhileMining);
-        status = "Mining " + MH.blockId(w.getBlockState(target)).replace('_', ' ') + " (" + mined + ")";
+        status = "Mining " + MH.blockId(w.getBlockState(target)).replace('_', ' ') + " (" + mined + ")"
+                + (pm != null ? (precisionBoosted ? " - precision +30%" : " - precision") : "");
         return true;
     }
 
