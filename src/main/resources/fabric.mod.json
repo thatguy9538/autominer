@@ -31,7 +31,8 @@
     "fabric-api": "*"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "waypointer": "*"
   },
   "breaks": {
     "ghostbot": "*",
@@ -39,7 +40,6 @@
     "autominer": "*",
     "powderassist": "*",
     "wardrobekeys": "*",
-    "freelook": "*",
-    "waypointer": "*"
+    "freelook": "*"
   }
 }

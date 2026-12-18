@@ -78,6 +78,16 @@ public class MiningBotMacro extends MacroBase {
             spots.clear();
             saveSpots();
         }));
+        s.add(new Setting.Action("Import spots from Waypointer", "Copy the Waypointer route nearest to you (replaces your spots)", () -> {
+            if (spots.isEmpty()) loadSpots();
+            String msg = com.example.macrohub.WaypointerBridge.importInto(spots, true);
+            saveSpots();
+            Hub.say(MinecraftClient.getInstance(), msg);
+        }));
+        s.add(new Setting.Action("Show spots in Waypointer", "Draw your spots with Waypointer", () -> {
+            if (spots.isEmpty()) loadSpots();
+            Hub.say(MinecraftClient.getInstance(), com.example.macrohub.WaypointerBridge.show("Mining Bot spots", spots));
+        }));
         s.add(new Setting.Info(() -> {
             if (spots.isEmpty()) loadSpots();
             return "Spots: " + spots.size() + (spots.isEmpty() ? " (add some, or turn on Roam)" : "");

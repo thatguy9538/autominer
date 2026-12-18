@@ -89,6 +89,13 @@ public class Route {
             pts.clear();
             save();
         }));
+        s.add(new Setting.Action("Import from Waypointer", "Copy the Waypointer route nearest to you (replaces these points)", () -> {
+            String msg = WaypointerBridge.importInto(pts, true);
+            save();
+            Hub.say(MinecraftClient.getInstance(), msg);
+        }));
+        s.add(new Setting.Action("Show in Waypointer", "Draw these points with Waypointer (until you show another route)", () ->
+                Hub.say(MinecraftClient.getInstance(), WaypointerBridge.show(what, pts))));
         s.add(new Setting.Info(() -> pts.size() + " point" + (pts.size() == 1 ? "" : "s") + (pts.isEmpty() ? "" : ", first " + pts.get(0).toShortString())));
     }
 }
