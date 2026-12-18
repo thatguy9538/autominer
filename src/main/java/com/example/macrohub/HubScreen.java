@@ -101,9 +101,9 @@ public class HubScreen extends Screen {
     // ================================================================ layout
 
     private int headerBottom() {
-        if (settingsPage()) return wy + 30 + 16;
+        if (settingsPage()) return top + 22;
         if (selected == null) return top;
-        return wy + 8 + 14 + descLines(selected) * 10 + 4 + 10 + 24;
+        return top + 18 + descLines(selected) * 10 + 14 + 24;
     }
 
     private int descLines(Macro m) {
@@ -111,7 +111,7 @@ public class HubScreen extends Screen {
     }
 
     private int buttonsY() {
-        return wy + 8 + 14 + descLines(selected) * 10 + 4 + 10;
+        return top + 18 + descLines(selected) * 10 + 14;
     }
 
     @Override
@@ -466,18 +466,18 @@ public class HubScreen extends Screen {
     }
 
     private void drawSettings(DrawContext ctx, int mx, int my) {
-        rounded(ctx, setX, wy + 4, setW, wh - 12, 6, BG_COMPONENT);
+        rounded(ctx, setX, top, setW, wy + wh - 8 - top, 6, BG_COMPONENT);
         if (settingsPage()) {
-            ctx.drawText(textRenderer, "Hub settings", setX + 8, wy + 32, ACCENT, false);
+            ctx.drawText(textRenderer, "Hub settings", setX + 8, top + 7, ACCENT, false);
         } else if (selected != null) {
             Macro m = selected;
-            int y = wy + 10;
+            int y = top + 7;
             ctx.drawText(textRenderer, m.name, setX + 8, y, TEXT, false);
             if (m.startable()) {
                 String st = m.running() ? "\u25CF RUNNING" : "\u25CB OFF";
                 ctx.drawText(textRenderer, st, setX + setW - 8 - textRenderer.getWidth(st), y, m.running() ? GREEN : TEXT_MUTED, false);
             }
-            y = wy + 8 + 14;
+            y = top + 18;
             List<OrderedText> desc = textRenderer.wrapLines(Text.literal(m.description), setW - 12);
             for (int i = 0; i < Math.min(3, desc.size()); i++) ctx.drawText(textRenderer, desc.get(i), setX + 8, y + i * 10, TEXT_MUTED, false);
             y += descLines(m) * 10 + 2;
