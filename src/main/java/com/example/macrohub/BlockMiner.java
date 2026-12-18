@@ -102,6 +102,12 @@ public class BlockMiner {
     public float turnSpeed = 1.6f;
     /** HOTM Precision Mining: aim at the particle on the block you're mining (V5's "Precision Miner"). */
     public boolean precisionMining = true;
+    /**
+     * Server lag: after a block breaks, keep looking at it (and keep mining) this long. If the server
+     * puts it back (it "lags back"), it's mined again instead of being left behind.
+     */
+    public int lagWaitMs = 400;
+    private long brokenAt = 0;
     /** Extra filter (e.g. stay inside a vein / route). */
     public Predicate<BlockPos> allow = b -> true;
     /** Tool to hold ("" = whatever you hold). */
@@ -171,6 +177,7 @@ public class BlockMiner {
     }
 
     public void reset(MinecraftClient c) {
+        brokenAt = 0;
         target = null;
         aim = null;
         approaching = false;
@@ -235,8 +242,21 @@ public class BlockMiner {
         if (target != null) {
             BlockState s = w.getBlockState(target);
             if (cost(s) < 0) {
+                // broken on our side - wait for the server to agree before moving on
+                if (brokenAt == 0) brokenAt = now;
+                if (now - brokenAt < lagWaitMs) {
+                    MH.aim(p, aim, turnSpeed);
+                    c.options.attackKey.setPressed(true);
+                    status = "Mining (" + mined + ") - waiting for the server";
+                    return true;
+                }
+                brokenAt = 0;
                 mined++;
                 target = null;
+            } else if (brokenAt != 0) {
+                // it came back: the server lagged it back - mine it again, with a fresh timer
+                brokenAt = 0;
+                since = now;
             } else if (now - since > Math.max(2500, (long) (breakTicks(s) * (precisionBoosted ? 0.77 : 1) * 100L) + 1500)) {
                 skip.put(target, now + 8000);
                 target = null;
@@ -320,6 +340,7 @@ public class BlockMiner {
         target = best;
         aim = bestPt;
         since = now;
+        brokenAt = 0;
     }
 
     private BlockPos approachTarget(ClientPlayerEntity p, ClientWorld w) {

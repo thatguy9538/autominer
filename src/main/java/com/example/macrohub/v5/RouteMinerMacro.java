@@ -41,6 +41,7 @@ public abstract class RouteMinerMacro extends MacroBase {
         s.add(toggle("sneak", "Sneak while mining", "", true));
         s.add(toggle("ability", "Use pickaxe ability", "", true));
         s.add(number("turn", "Turn speed", "", 5, 40, 1, "", 18));
+        s.add(number("lagwait", "Lag-back wait", "After a block breaks, keep mining that spot this long in case the server puts it back", 0, 1500, 50, " ms", 400));
     }
 
     @Override
@@ -56,6 +57,7 @@ public abstract class RouteMinerMacro extends MacroBase {
         miner.sneakWhileMining = b("sneak");
         miner.useAbility = b("ability");
         miner.turnSpeed = i("turn") / 10f;
+        miner.lagWaitMs = i("lagwait");
         index = route.nearest(c.player.getBlockPos());
         mining = Travel.at(c.player, route.get(index));
         travel = null;
