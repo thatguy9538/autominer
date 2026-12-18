@@ -117,6 +117,9 @@ public final class DebugDump {
                 + (c.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult eh ? " entity " + MH.label(eh.getEntity()) : "")
                 + (MH.crosshairBlock() != null ? " block " + MH.blockId(c.world.getBlockState(MH.crosshairBlock())) + " at " + MH.crosshairBlock().toShortString() : ""))
                 + "   left click held: " + c.options.attackKey.isPressed());
+        o.add("--- precision particles accepted by the miner so far: " + BlockMiner.precisionSeen);
+        o.add("--- recent single particles (type, position):");
+        for (String l : PacketHooks.RECENT_POINTS) o.add("  " + l);
         o.add("--- nuker block list: " + HubConfig.str("v5nuker.blocks", ""));
         java.util.Map<String, Integer> blocks = new java.util.TreeMap<>();
         for (net.minecraft.util.math.BlockPos b : net.minecraft.util.math.BlockPos.iterate(p.getBlockPos().add(-5, -5, -5), p.getBlockPos().add(5, 5, 5))) {

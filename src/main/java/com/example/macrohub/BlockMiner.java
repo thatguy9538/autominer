@@ -117,6 +117,7 @@ public class BlockMiner {
     private boolean precisionBoosted = false;
     private final PacketHooks.ParticleListener precisionListener = this::onPointParticle;
     private boolean listening = false;
+    public static int precisionSeen = 0;
 
     /** V5 onPrecisionMinerParticle: crit = the spot to look at, happy villager = you're on it (+30% speed). */
     private void onPointParticle(net.minecraft.particle.ParticleEffect type, double x, double y, double z) {
@@ -125,12 +126,21 @@ public class BlockMiner {
         boolean happy = type.getType() == net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER;
         if (!crit && !happy) return;
         BlockPos t = target;
-        // the particle sits on the surface of the block being mined
+        // the particle sits on the surface of the block being mined (or the block under the crosshair)
+        BlockPos look = MH.crosshairBlock();
+        if (look != null && !look.equals(t) && x >= look.getX() - 0.6 && x <= look.getX() + 1.6 && y >= look.getY() - 0.6 && y <= look.getY() + 1.6
+                && z >= look.getZ() - 0.6 && z <= look.getZ() + 1.6 && costs.containsKey(MH.blockId(MinecraftClient.getInstance().world.getBlockState(look)))) {
+            target = look;
+            since = System.currentTimeMillis();
+            t = look;
+        }
         if (x < t.getX() - 0.6 || x > t.getX() + 1.6 || y < t.getY() - 0.6 || y > t.getY() + 1.6 || z < t.getZ() - 0.6 || z > t.getZ() + 1.6) return;
         precisionAim = new Vec3d(x, y, z);
         precisionBlock = t;
         precisionBoosted = happy;
-        precisionUntil = System.currentTimeMillis() + 500;
+        // Fakepixel doesn't resend it every tick: keep aiming at it while we mine this block
+        precisionUntil = System.currentTimeMillis() + 3000;
+        precisionSeen++;
     }
 
     /** The particle point if it's fresh, on the current block, in reach and the ray to it hits that block. */

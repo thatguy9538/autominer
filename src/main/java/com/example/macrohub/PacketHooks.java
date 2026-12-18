@@ -36,7 +36,13 @@ public final class PacketHooks {
     /** Single, motionless particles (count 1, no spread, no speed) - e.g. Precision Mining's target. */
     public static final List<ParticleListener> POINT_PARTICLES = new CopyOnWriteArrayList<>();
 
+    /** Last 40 single motionless particles, for /macrohub debug. */
+    public static final java.util.Deque<String> RECENT_POINTS = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
     public static void pointParticle(ParticleEffect type, double x, double y, double z) {
+        RECENT_POINTS.addLast(String.format(java.util.Locale.ROOT, "%tT %s at %.2f %.2f %.2f", System.currentTimeMillis(),
+                net.minecraft.registry.Registries.PARTICLE_TYPE.getId(type.getType()), x, y, z));
+        while (RECENT_POINTS.size() > 40) RECENT_POINTS.pollFirst();
         for (ParticleListener l : POINT_PARTICLES) {
             try {
                 l.onParticle(type, x, y, z);
