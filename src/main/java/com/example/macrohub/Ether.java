@@ -52,6 +52,12 @@ public class Ether {
         return null;
     }
 
+    /** True when the camera points at the top of the target block (up to etherwarp range). */
+    private boolean lookingAtTop(ClientPlayerEntity p) {
+        HitResult h = p.raycast(RANGE + 4, 1f, false);
+        return h instanceof BlockHitResult bh && h.getType() == HitResult.Type.BLOCK && bh.getBlockPos().equals(target) && bh.getSide() == Direction.UP;
+    }
+
     public boolean landed(ClientPlayerEntity p) {
         return Math.abs(p.getX() - (target.getX() + 0.5)) < 1.2 && Math.abs(p.getZ() - (target.getZ() + 0.5)) < 1.2 && Math.abs(p.getY() - (target.getY() + 1)) < 1.5;
     }
@@ -82,7 +88,8 @@ public class Ether {
                     return finish(c, Result.FAILED);
                 }
                 MH.aim(p, pt, 2.2f);
-                if (!V5Camera.turning() && MH.lookingAt(target) && now - since > 80) {
+                // the crosshair only reaches 4.5 blocks, so check what a long ray along the view hits
+                if (!V5Camera.turning() && lookingAtTop(p) && now - since > 80) {
                     Failsafe.expectTeleport(3000);
                     MH.useItem(c);
                     phase = Phase.WAIT;
