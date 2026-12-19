@@ -37,25 +37,37 @@ public class Ether {
         return MH.hotbar(p, "Aspect of the Void", "ASPECT_OF_THE_VOID", "Etherwarp Conduit") >= 0;
     }
 
-    /** The point on top of the block to aim at, if you can see it from where you'd be sneaking. */
+    /**
+     * A point on the block you can see from your sneaking eyes (top first, then the sides - like V5,
+     * etherwarp lands on top of whatever face you hit), if the two blocks above it are free.
+     */
     public static Vec3d aimPoint(ClientWorld w, ClientPlayerEntity p, BlockPos b) {
         Vec3d eye = new Vec3d(p.getX(), p.getY() + 1.62 - 0.08, p.getZ());
+        if (w.getBlockState(b).getCollisionShape(w, b).isEmpty()) return null;
         if (!w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty()) return null;
-        Vec3d[] pts = {new Vec3d(b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5), new Vec3d(b.getX() + 0.5, b.getY() + 0.98, b.getZ() + 0.5),
-                new Vec3d(b.getX() + 0.3, b.getY() + 0.99, b.getZ() + 0.3), new Vec3d(b.getX() + 0.7, b.getY() + 0.99, b.getZ() + 0.7),
-                new Vec3d(b.getX() + 0.3, b.getY() + 0.99, b.getZ() + 0.7), new Vec3d(b.getX() + 0.7, b.getY() + 0.99, b.getZ() + 0.3)};
+        if (!w.getBlockState(b.up(2)).getCollisionShape(w, b.up(2)).isEmpty()) return null;
+        if (eye.distanceTo(Vec3d.ofCenter(b)) > RANGE) return null;
+        double[] o = {0.5, 0.2, 0.8};
+        java.util.List<Vec3d> pts = new java.util.ArrayList<>();
+        for (double a : o) for (double c : o) pts.add(new Vec3d(b.getX() + a, b.getY() + 0.999, b.getZ() + c));   // top
+        for (double a : o) for (double c : o) {
+            pts.add(new Vec3d(b.getX() + 0.001, b.getY() + c, b.getZ() + a));
+            pts.add(new Vec3d(b.getX() + 0.999, b.getY() + c, b.getZ() + a));
+            pts.add(new Vec3d(b.getX() + a, b.getY() + c, b.getZ() + 0.001));
+            pts.add(new Vec3d(b.getX() + a, b.getY() + c, b.getZ() + 0.999));
+        }
         for (Vec3d pt : pts) {
-            if (eye.distanceTo(pt) > RANGE) return null;
+            if (eye.distanceTo(pt) > RANGE) continue;
             BlockHitResult hit = w.raycast(new RaycastContext(eye, pt.add(pt.subtract(eye).normalize().multiply(0.05)), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
-            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(b) && hit.getSide() == Direction.UP) return pt;
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(b)) return pt;
         }
         return null;
     }
 
-    /** True when the camera points at the top of the target block (up to etherwarp range). */
+    /** True when the camera points at the target block (up to etherwarp range). */
     private boolean lookingAtTop(ClientPlayerEntity p) {
         HitResult h = p.raycast(RANGE + 4, 1f, false);
-        return h instanceof BlockHitResult bh && h.getType() == HitResult.Type.BLOCK && bh.getBlockPos().equals(target) && bh.getSide() == Direction.UP;
+        return h instanceof BlockHitResult bh && h.getType() == HitResult.Type.BLOCK && bh.getBlockPos().equals(target);
     }
 
     public boolean landed(ClientPlayerEntity p) {

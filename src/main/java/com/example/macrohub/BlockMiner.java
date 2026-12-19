@@ -279,7 +279,8 @@ public class BlockMiner {
                 BlockPos far = approachTarget(p, w);
                 if (far != null) {
                     approaching = true;
-                    status = "Walking to ore";
+                    status = "Walking to ore" + (sneakWhileMining ? " (crouched)" : "");
+                    c.options.sneakKey.setPressed(sneakWhileMining);
                     Vec3d to = Vec3d.ofCenter(far);
                     MH.aim(p, to, turnSpeed);
                     float yaw = MH.angles(p.getEyePos(), to)[0];
