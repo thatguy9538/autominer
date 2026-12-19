@@ -128,9 +128,15 @@ public class BlockMiner {
     /** V5 onPrecisionMinerParticle: crit = the spot to look at, happy villager = you're on it (+30% speed). */
     private void onPointParticle(net.minecraft.particle.ParticleEffect type, double x, double y, double z) {
         if (!precisionMining || target == null) return;
-        boolean crit = type.getType() == net.minecraft.particle.ParticleTypes.CRIT;
-        boolean happy = type.getType() == net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER;
-        if (!crit && !happy) return;
+        var pt = type.getType();
+        boolean happy = pt == net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER;
+        // Hypixel uses crit; other servers may use another small particle - take anything that isn't block/item debris
+        if (type instanceof net.minecraft.particle.BlockStateParticleEffect || type instanceof net.minecraft.particle.ItemStackParticleEffect
+                || type instanceof net.minecraft.particle.DustParticleEffect || pt == net.minecraft.particle.ParticleTypes.LAVA
+                || pt == net.minecraft.particle.ParticleTypes.SMOKE || pt == net.minecraft.particle.ParticleTypes.DRIPPING_LAVA
+                || pt == net.minecraft.particle.ParticleTypes.FALLING_LAVA || pt == net.minecraft.particle.ParticleTypes.EXPLOSION) return;
+        // only once we've started mining this block
+        if (System.currentTimeMillis() - since < 50) return;
         BlockPos t = target;
         // the particle sits on the surface of the block being mined (or the block under the crosshair)
         BlockPos look = MH.crosshairBlock();

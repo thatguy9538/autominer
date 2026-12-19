@@ -13,7 +13,8 @@ public abstract class ParticleHookMixin {
     @Inject(method = "onParticle", at = @At("TAIL"))
     private void macrohub$onParticle(ParticleS2CPacket packet, CallbackInfo ci) {
         PacketHooks.particle(packet.getParameters(), packet.getX(), packet.getY(), packet.getZ());
-        if (packet.getCount() == 1 && packet.getOffsetX() == 0 && packet.getOffsetY() == 0 && packet.getOffsetZ() == 0 && packet.getSpeed() == 0) {
+        // Precision Mining's marker: one (or a few) particles with little or no spread
+        if (packet.getCount() <= 3 && Math.abs(packet.getOffsetX()) <= 0.15f && Math.abs(packet.getOffsetY()) <= 0.15f && Math.abs(packet.getOffsetZ()) <= 0.15f) {
             PacketHooks.pointParticle(packet.getParameters(), packet.getX(), packet.getY(), packet.getZ());
         }
     }
