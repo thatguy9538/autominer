@@ -58,6 +58,7 @@ public class MiningBotMacro extends MacroBase {
         s.add(toggle("sneak", "Sneak while mining", "", true));
         s.add(toggle("ability", "Use pickaxe ability", "Right-click when it's available", true));
         s.add(number("turn", "Turn speed", "", 5, 40, 1, "", 16));
+        s.add(number("patch", "Patch size", "Walk (crouched) to a nearby patch with at least this many blocks close together", 1, 8, 1, " blocks", 2));
         s.add(number("lagwait", "Lag-back wait", "After a block breaks, keep mining that spot this long in case the server puts it back", 0, 1500, 50, " ms", 400));
         s.add(toggle("precision", "Precision Mining", "Aim at the HOTM Precision Mining particle on the block (+30% mining speed)", true));
         s.add(new Setting.Info(() -> "-- Moving between spots --"));
@@ -117,6 +118,7 @@ public class MiningBotMacro extends MacroBase {
         m.turnSpeed = i("turn") / 10f;
         m.precisionMining = b("precision");
         m.lagWaitMs = i("lagwait");
+        m.minCluster = i("patch");
     }
 
     @Override

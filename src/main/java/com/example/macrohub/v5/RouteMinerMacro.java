@@ -40,6 +40,7 @@ public abstract class RouteMinerMacro extends MacroBase {
         route.addSettings(s, "waypoint");
         s.add(toggle("sneak", "Sneak while mining", "Crouch while mining and while moving in the vein (no falling off edges)", true));
         s.add(toggle("move", "Move in the vein", "Walk (crouched if Sneak is on) to gems just out of reach before warping on", true));
+        s.add(number("patch", "Patch size", "Only walk to a patch with at least this many blocks close together", 1, 8, 1, " blocks", 2));
         s.add(number("moveRange", "Move range", "How far it walks from the waypoint to reach more of the vein", 5, 12, 1, " blocks", 7));
         s.add(toggle("ability", "Use pickaxe ability", "", true));
         s.add(number("turn", "Turn speed", "", 5, 40, 1, "", 18));
@@ -57,6 +58,7 @@ public abstract class RouteMinerMacro extends MacroBase {
         miner.costs = costs();
         miner.movement = b("move");
         miner.approachReach = i("moveRange");
+        miner.minCluster = i("patch");
         miner.sneakWhileMining = b("sneak");
         miner.useAbility = b("ability");
         miner.turnSpeed = i("turn") / 10f;

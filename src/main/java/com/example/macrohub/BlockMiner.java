@@ -99,6 +99,10 @@ public class BlockMiner {
     public Map<String, Integer> costs = new HashMap<>();
     public double reach = 4.5, approachReach = 8;
     public boolean movement = true, sneakWhileMining = false, useAbility = true;
+    /** Only walk to a patch with at least this many wanted blocks together. */
+    public int minCluster = 2;
+    private BlockPos approachGoal = null;
+    private long approachKeep = 0;
     public float turnSpeed = 1.6f;
     /** HOTM Precision Mining: aim at the particle on the block you're mining (V5's "Precision Miner"). */
     public boolean precisionMining = true;
@@ -285,18 +289,22 @@ public class BlockMiner {
                 BlockPos far = approachTarget(p, w);
                 if (far != null) {
                     approaching = true;
-                    status = "Walking to ore" + (sneakWhileMining ? " (crouched)" : "");
-                    c.options.sneakKey.setPressed(sneakWhileMining);
+                    status = "Moving to a patch of " + clusterSize(w, far) + " (crouched)";
+                    // carefully: always crouched (can't walk off edges), never sprinting, no jumping into gaps
+                    c.options.sneakKey.setPressed(true);
+                    c.options.sprintKey.setPressed(false);
                     Vec3d to = Vec3d.ofCenter(far);
                     MH.aim(p, to, turnSpeed);
                     float yaw = MH.angles(p.getEyePos(), to)[0];
-                    Keys.move(c, p, yaw, false, MH.needJump(p));
+                    boolean jump = MH.needJump(p) && far.getY() >= p.getBlockY();
+                    Keys.move(c, p, yaw, false, jump);
                     return true;
                 }
             }
             if (approaching) {
                 Keys.stopMoving(c);
                 approaching = false;
+                approachGoal = null;
             }
             status = "Nothing to mine in range";
             return false;
@@ -350,19 +358,42 @@ public class BlockMiner {
         brokenAt = 0;
     }
 
+    /** Wanted blocks within 2.5 blocks of this one (the size of the patch it's part of). */
+    private int clusterSize(ClientWorld w, BlockPos b) {
+        int n = 0;
+        for (BlockPos q : BlockPos.iterate(b.add(-2, -2, -2), b.add(2, 2, 2))) {
+            if (q.getSquaredDistance(b) <= 6.25 && wanted(w, q)) n++;
+        }
+        return n;
+    }
+
+    /**
+     * The patch worth walking to: out-of-reach wanted blocks you can see, scored by how many more
+     * wanted blocks are around them (bigger patch first), then by distance. Keeps the same patch for
+     * a few seconds so it doesn't zig-zag.
+     */
     private BlockPos approachTarget(ClientPlayerEntity p, ClientWorld w) {
+        long now = System.currentTimeMillis();
+        if (approachGoal != null && now < approachKeep && wanted(w, approachGoal)
+                && p.getEyePos().squaredDistanceTo(Vec3d.ofCenter(approachGoal)) > reach * reach) return approachGoal;
         BlockPos base = p.getBlockPos();
         int r = (int) Math.ceil(approachReach);
         BlockPos best = null;
-        double bestD = Double.MAX_VALUE;
+        double bestScore = Double.MAX_VALUE;
         for (BlockPos b : BlockPos.iterate(base.add(-r, -3, -r), base.add(r, 4, r))) {
             if (!wanted(w, b)) continue;
-            double d = p.getEyePos().squaredDistanceTo(Vec3d.ofCenter(b));
-            if (d > approachReach * approachReach || d >= bestD) continue;
+            double d = p.getEyePos().distanceTo(Vec3d.ofCenter(b));
+            if (d > approachReach || d <= reach) continue;
+            int cluster = clusterSize(w, b);
+            if (cluster < minCluster) continue;
+            double score = d - cluster * 1.2;
+            if (score >= bestScore) continue;
             if (!MH.canSee(p, Vec3d.ofCenter(b)) && MH.visiblePoint(w, p, b, approachReach) == null) continue;
-            bestD = d;
+            bestScore = score;
             best = b.toImmutable();
         }
+        approachGoal = best;
+        approachKeep = now + 3000;
         return best;
     }
 }
