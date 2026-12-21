@@ -229,6 +229,12 @@ public class BlockMiner {
      * range matches (the caller then moves on / waits).
      */
     public boolean tick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
+        DrillRefuel.minerActiveAt = System.currentTimeMillis();
+        if (DrillRefuel.busy()) {
+            c.options.attackKey.setPressed(false);
+            status = "Refueling the drill (Abiphone)";
+            return true;
+        }
         long now = System.currentTimeMillis();
         if (!listening) {
             PacketHooks.POINT_PARTICLES.add(precisionListener);

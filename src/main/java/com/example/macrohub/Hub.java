@@ -37,6 +37,8 @@ public class Hub implements ClientModInitializer {
     public static boolean cameraFailsafe = true;
     /** Camera turn speed for every macro, in percent. */
     public static int cameraSpeed = 100;
+    /** Refuel the drill with an Abiphone when it runs dry while mining. */
+    public static boolean autoRefuel = true;
 
     private static KeyBinding openKey;
     private static boolean openNextTick = false;
@@ -45,6 +47,7 @@ public class Hub implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         HubConfig.load();
+        DrillRefuel.init();
         MACROS.add(new FarmingMacro());
         MACROS.add(new ExperimentsMacro());
         MACROS.add(new WardrobeTool());

@@ -78,6 +78,9 @@ public class HubScreen extends Screen {
         s.add(new Setting.Number("Camera speed", "How fast every macro turns your camera", 25, 200, 5, "%", () -> Hub.cameraSpeed, v -> Hub.cameraSpeed = v));
         s.add(new Setting.Toggle("Camera failsafe", "Stop macros when something other than the bot turns your camera", () -> Hub.cameraFailsafe,
                 v -> Hub.cameraFailsafe = v));
+        s.add(new Setting.Toggle("Auto refuel drill", "When the drill runs dry while mining, refuel it via Jotraeline Greatforge on your Abiphone", () -> Hub.autoRefuel,
+                v -> Hub.autoRefuel = v));
+        s.add(new Setting.Action("Refuel drill now", "Test it: refuels your drill with your Abiphone", DrillRefuel::start));
         s.add(new Setting.Info(() -> WaypointerBridge.available() ? "Waypointer: connected - import/show routes in each route's settings"
                 : "Waypointer: not installed"));
         s.add(new Setting.Action("Stop all macros", "", () -> Hub.stopAll(net.minecraft.client.MinecraftClient.getInstance())));
