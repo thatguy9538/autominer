@@ -198,6 +198,7 @@ public final class DrillRefuel {
     private static void fail(String why) {
         MinecraftClient c = MinecraftClient.getInstance();
         Hub.say(c, "Refueling failed: " + why);
+        Advisor.event("refuelfail");
         MH.closeMenu();
         if (invSlot >= 0 && c.player != null) {
             st = St.SWAP_BACK;

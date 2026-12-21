@@ -48,10 +48,12 @@ public class Hub implements ClientModInitializer {
     public void onInitializeClient() {
         HubConfig.load();
         DrillRefuel.init();
+        Advisor.init();
         MACROS.add(new FarmingMacro());
         MACROS.add(new ExperimentsMacro());
         MACROS.add(new WardrobeTool());
         com.example.macrohub.v5.V5Macros.register(MACROS);
+        MACROS.add(Advisor.INSTANCE);
 
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.macrohub.open",
@@ -72,7 +74,18 @@ public class Hub implements ClientModInitializer {
                 }).then(ClientCommandManager.literal("debug").executes(c -> {
                     DebugDump.request(MinecraftClient.getInstance());
                     return 1;
-                })));
+                })).then(ClientCommandManager.literal("advisor")
+                        .then(ClientCommandManager.literal("apply").then(ClientCommandManager.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                                .executes(c -> {
+                                    Advisor.apply(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "id"));
+                                    return 1;
+                                })))
+                        .then(ClientCommandManager.literal("dismiss").then(ClientCommandManager.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                                .executes(c -> {
+                                    Advisor.dismiss(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "id"));
+                                    Hub.say(MinecraftClient.getInstance(), "Advisor: won't suggest that again.");
+                                    return 1;
+                                })))));
             }
         });
     }

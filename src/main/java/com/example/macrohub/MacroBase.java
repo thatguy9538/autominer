@@ -211,6 +211,7 @@ public abstract class MacroBase extends Macro {
         if (useFailsafe()) {
             String why = Failsafe.check(p);
             if (why != null) {
+                Advisor.failsafe(this, why);
                 quit(c, "stopped - " + why + ".");
                 return;
             }
