@@ -49,7 +49,7 @@ public class Travel {
         walker = null;
         if (r == Walker.Result.FAILED && !at(p, target)) {
             why = "couldn't find a way to " + target.toShortString();
-            Advisor.event("travelfail");
+            Doctor.event("travelfail");
             return Result.FAILED;
         }
         return Result.DONE;

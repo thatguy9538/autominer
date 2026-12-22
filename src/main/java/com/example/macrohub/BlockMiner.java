@@ -230,7 +230,7 @@ public class BlockMiner {
      */
     public boolean tick(MinecraftClient c, ClientPlayerEntity p, ClientWorld w) {
         DrillRefuel.minerActiveAt = System.currentTimeMillis();
-        Advisor.event("tick");
+        Doctor.event("tick");
         if (DrillRefuel.busy()) {
             c.options.attackKey.setPressed(false);
             status = "Refueling the drill (Abiphone)";
@@ -269,16 +269,16 @@ public class BlockMiner {
                 }
                 brokenAt = 0;
                 mined++;
-                Advisor.event("mined");
+                Doctor.event("mined");
                 target = null;
             } else if (brokenAt != 0) {
                 // it came back: the server lagged it back - mine it again, with a fresh timer
                 brokenAt = 0;
                 since = now;
-                Advisor.event("lagback");
+                Doctor.event("lagback");
             } else if (now - since > Math.max(2500, (long) (breakTicks(s) * (precisionBoosted ? 0.77 : 1) * 100L) + 1500)) {
                 skip.put(target, now + 8000);
-                Advisor.event("skip");
+                Doctor.event("skip");
                 target = null;
             } else {
                 Vec3d pt = MH.visiblePoint(w, p, target, reach + 0.3);
@@ -317,7 +317,7 @@ public class BlockMiner {
                 approachGoal = null;
             }
             status = "Nothing to mine in range";
-            Advisor.event("idle");
+            Doctor.event("idle");
             return false;
         }
         if (approaching) {
@@ -326,8 +326,8 @@ public class BlockMiner {
         }
         Vec3d pm = precision(p, w);
         if (pm != null) aim = pm;
-        Advisor.event("mineTick");
-        if (pm != null) Advisor.event("precisionTick");
+        Doctor.event("mineTick");
+        if (pm != null) Doctor.event("precisionTick");
         MH.aim(p, aim, turnSpeed);
         boolean onIt = MH.lookingAt(target);
         c.options.attackKey.setPressed(onIt || (MH.angleTo(p, aim) < 6 && !V5Camera.turning()));

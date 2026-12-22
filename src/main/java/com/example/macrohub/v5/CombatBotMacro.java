@@ -130,7 +130,7 @@ public class CombatBotMacro extends MacroBase {
         }
         if (target != null && nowMs - targetSince > 25000) {
             blacklist.put(target.getUuid(), nowMs + 30000);
-            com.example.macrohub.Advisor.event("giveup");
+            com.example.macrohub.Doctor.event("giveup");
             target = null;
         }
         if (target == null) {
@@ -151,7 +151,7 @@ public class CombatBotMacro extends MacroBase {
             if (walker == null) walkTo(target.getBlockPos(), 3);
             if (!walking(c) && lastWalk == com.example.ghostbot.Walker.Result.FAILED) {
                 blacklist.put(target.getUuid(), nowMs + 15000);
-                com.example.macrohub.Advisor.event("giveup");
+                com.example.macrohub.Doctor.event("giveup");
                 target = null;
             }
             return;

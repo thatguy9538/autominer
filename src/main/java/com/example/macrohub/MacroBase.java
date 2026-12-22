@@ -164,6 +164,7 @@ public abstract class MacroBase extends Macro {
 
     /** Stop with a message. */
     protected void quit(MinecraftClient c, String why) {
+        Doctor.stopped(this, why);
         stop(c);
         Hub.say(c, name + ": " + why);
     }
@@ -211,7 +212,7 @@ public abstract class MacroBase extends Macro {
         if (useFailsafe()) {
             String why = Failsafe.check(p);
             if (why != null) {
-                Advisor.failsafe(this, why);
+                Doctor.failsafe(this, why);
                 quit(c, "stopped - " + why + ".");
                 return;
             }
@@ -223,6 +224,7 @@ public abstract class MacroBase extends Macro {
         try {
             onTick(c, p, w);
         } catch (Exception ex) {
+            Doctor.crashed(this, ex);
             quit(c, "error - " + ex);
         }
     }
