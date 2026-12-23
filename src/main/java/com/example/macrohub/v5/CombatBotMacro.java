@@ -13,6 +13,7 @@ import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -59,6 +60,37 @@ public class CombatBotMacro extends MacroBase {
         target = null;
         kills = 0;
         blacklist.clear();
+    }
+
+    private BlockPos walkGoal = null;
+    private long walkStarted = 0, pathUntil = 0, straightSince = 0;
+    private Vec3d straightFrom = null;
+
+    /** True if you can walk straight to the mob: you can see it, and along the line there's no wall, no step over 1 block and no drop over 3. */
+    private static boolean straightLineClear(ClientWorld w, ClientPlayerEntity p, LivingEntity t) {
+        if (!p.canSee(t)) return false;
+        Vec3d a = p.getEntityPos(), b = t.getEntityPos();
+        double len = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
+        int y = net.minecraft.util.math.MathHelper.floor(a.y + 0.2);
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        for (double s = 0.5; s < len; s += 0.5) {
+            int x = net.minecraft.util.math.MathHelper.floor(a.x + (b.x - a.x) * s / len), z = net.minecraft.util.math.MathHelper.floor(a.z + (b.z - a.z) * s / len);
+            int feet = com.example.ghostbot.v5.V5Blocks.at(w, m, x, y, z), head = com.example.ghostbot.v5.V5Blocks.at(w, m, x, y + 1, z);
+            if (!com.example.ghostbot.v5.V5Blocks.passable(head)) return false;                    // wall at head height
+            if (!com.example.ghostbot.v5.V5Blocks.passable(feet)) {
+                // a step up: fine if it's one block (or a slab/stair) with room above
+                if (com.example.ghostbot.v5.V5Blocks.has(feet, com.example.ghostbot.v5.V5Blocks.FENCE_LIKE)) return false;
+                if (!com.example.ghostbot.v5.V5Blocks.passable(com.example.ghostbot.v5.V5Blocks.at(w, m, x, y + 2, z))) return false;
+                y++;
+                continue;
+            }
+            // ground below? allow drops of up to 3
+            int drop = 0;
+            while (drop <= 3 && com.example.ghostbot.v5.V5Blocks.passable(com.example.ghostbot.v5.V5Blocks.at(w, m, x, y - 1 - drop, z))) drop++;
+            if (drop > 3) return false;
+            y -= drop;
+        }
+        return true;
     }
 
     private boolean presetMatch(LivingEntity e) {
@@ -147,8 +179,17 @@ public class CombatBotMacro extends MacroBase {
         }
         double d = p.distanceTo(target);
         status = "Fighting " + MH.label(target) + " (" + kills + " kills)";
-        if (d > i("path")) {
-            if (walker == null) walkTo(target.getBlockPos(), 3);
+        // walk straight only when nothing is in the way; otherwise (or when straight walking got stuck) use the pathfinder
+        boolean usePath = d > i("path") || nowMs < pathUntil || (d > 3.5 && !straightLineClear(w, p, target));
+        if (usePath) {
+            status = "Walking to " + MH.label(target) + " (" + kills + " kills)";
+            // the mob moved away from where we're walking to: plan again
+            if (walker != null && walkGoal != null && target.getBlockPos().getSquaredDistance(walkGoal) > 9 && nowMs - walkStarted > 1500) stopWalking(c);
+            if (walker == null) {
+                walkGoal = target.getBlockPos();
+                walkStarted = nowMs;
+                walkTo(walkGoal, 2.5);
+            }
             if (!walking(c) && lastWalk == com.example.ghostbot.Walker.Result.FAILED) {
                 blacklist.put(target.getUuid(), nowMs + 15000);
                 com.example.macrohub.Doctor.event("giveup");
@@ -157,6 +198,7 @@ public class CombatBotMacro extends MacroBase {
             return;
         }
         stopWalking(c);
+        walkGoal = null;
         Vec3d aim = target.getBoundingBox().getCenter();
         MH.aim(p, aim, i("turn") / 10f);
         // melee reach is measured from your eyes to the mob's hitbox (3 blocks); get well inside it
@@ -166,8 +208,21 @@ public class CombatBotMacro extends MacroBase {
         double rx = Math.max(Math.max(bb.minX - eye.x, 0), eye.x - bb.maxX), ry = Math.max(Math.max(bb.minY - eye.y, 0), eye.y - bb.maxY),
                 rz = Math.max(Math.max(bb.minZ - eye.z, 0), eye.z - bb.maxZ);
         double reach = Math.sqrt(rx * rx + ry * ry + rz * rz);
-        if (ranged ? d > 4.5 : reach > 2.6) Keys.move(c, p, MH.angles(p.getEyePos(), aim)[0], true, MH.needJump(p));
-        else Keys.stopMoving(c);
+        if (ranged ? d > 4.5 : reach > 2.6) {
+            Keys.move(c, p, MH.angles(p.getEyePos(), aim)[0], true, MH.needJump(p));
+            // walking straight but not getting anywhere (a wall, a ledge, a fence): let the pathfinder take over for a while
+            Vec3d pos = p.getEntityPos();
+            if (straightFrom == null || pos.distanceTo(straightFrom) > 0.6) {
+                straightFrom = pos;
+                straightSince = nowMs;
+            } else if (nowMs - straightSince > 1200) {
+                pathUntil = nowMs + 6000;
+                straightFrom = null;
+            }
+        } else {
+            Keys.stopMoving(c);
+            straightFrom = null;
+        }
         boolean inRange = ranged ? d < 6 : reach <= 2.95;
         if (inRange && MH.angleTo(p, aim) < 30 && nowMs >= nextAttack) {
             if (ranged) MH.useItem(c);

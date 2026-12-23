@@ -67,6 +67,11 @@ public final class V5Blocks {
         if (!state.getFluidState().isEmpty()) flags |= FLUID;
         if (block instanceof CarpetBlock) return flags | PASSABLE | PASSABLE_FLY | CARPET_LIKE;
         if (block instanceof AbstractSkullBlock) return flags | PASSABLE | PASSABLE_FLY;
+        // open doors and trapdoors: you walk through them
+        if ((block instanceof DoorBlock && state.get(DoorBlock.OPEN)) || (block instanceof TrapdoorBlock && state.get(TrapdoorBlock.OPEN))) {
+            return flags | PASSABLE | PASSABLE_FLY;
+        }
+        if (block instanceof FenceGateBlock && state.get(FenceGateBlock.OPEN)) return flags | PASSABLE | PASSABLE_FLY;
 
         boolean passThrough = block instanceof SlabBlock || block instanceof StairsBlock || block instanceof DoorBlock
                 || block instanceof TrapdoorBlock || block instanceof TorchBlock || block instanceof SignBlock

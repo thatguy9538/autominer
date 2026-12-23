@@ -171,6 +171,14 @@ public class V5PathWalker implements Mover {
             return Walker.Result.WALKING;
         }
 
+        // sidestepping around whatever we got stuck on (recovery)
+        if (sidestepTicks > 0) {
+            sidestepTicks--;
+            Keys.move(client, p, p.getYaw() + sidestepYaw, false, sidestepTicks % 6 == 0);
+            if (sidestepTicks == 0) Keys.stopMoving(client);
+            return Walker.Result.WALKING;
+        }
+
         // keys: W + sprint (V5 beginMovement), jumps from PathJumps
         boolean jump = detectJump(p, world);
         if (forceJumpTicks > 0) {
@@ -184,7 +192,12 @@ public class V5PathWalker implements Mover {
         if (action != null) {
             switch (action) {
                 case "JUMP" -> forceJumpTicks = 4;
-                case "CLOSE_LOOK" -> setTemporaryLookahead(RECOVERY_MIN_LOOKAHEAD, 40);
+                case "CLOSE_LOOK" -> {
+                    setTemporaryLookahead(RECOVERY_MIN_LOOKAHEAD, 40);
+                    // also step sideways toward the open side, to get round a corner or a post
+                    sidestepYaw = openSide(p, world);
+                    sidestepTicks = 8;
+                }
                 case "BACKUP_RECALC" -> {
                     addAvoidAtPlayer(p, 2, 42);
                     backupTicks = 15;
@@ -199,7 +212,52 @@ public class V5PathWalker implements Mover {
     private V5PathFinder newSearch(ClientWorld world, BlockPos feet) {
         List<V5PathFinder.AvoidZone> zones = avoidTtl > 0 ? new ArrayList<>(avoid) : List.of();
         if (avoidTtl > 0 && --avoidTtl == 0) avoid.clear();
-        return new V5PathFinder(world, feet, goal, toward, MAX_ITERATIONS, zones);
+        return new V5PathFinder(world, startNode(world, feet), goal, toward, MAX_ITERATIONS, zones);
+    }
+
+    /**
+     * The block the search starts from. Walker.feet() lands inside the slab/stair/path block you stand on
+     * (your feet are half a block up), and in a spot you can't "stand" in the search can't go anywhere at
+     * all - so use the space above it, or the nearest spot next to you that you can stand in.
+     */
+    private static BlockPos startNode(ClientWorld w, BlockPos feet) {
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        if (standable(w, m, feet)) return feet;
+        if (standable(w, m, feet.up())) return feet.up();
+        if (standable(w, m, feet.down())) return feet.down();
+        for (int dy : new int[]{0, 1, -1}) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos b = feet.add(dx, dy, dz);
+                    if (standable(w, m, b)) return b;
+                }
+            }
+        }
+        return feet;
+    }
+
+    private static boolean standable(ClientWorld w, BlockPos.Mutable m, BlockPos b) {
+        int below = V5Blocks.at(w, m, b.getX(), b.getY() - 1, b.getZ());
+        return V5Blocks.has(below, V5Blocks.SOLID) && V5Blocks.passable(V5Blocks.at(w, m, b.getX(), b.getY(), b.getZ()))
+                && V5Blocks.passable(V5Blocks.at(w, m, b.getX(), b.getY() + 1, b.getZ()));
+    }
+
+    private int sidestepTicks = 0;
+    private float sidestepYaw = 0;
+
+    /** Which side is more open: +90 (right) or -90 (left) of where you face. */
+    private static float openSide(ClientPlayerEntity p, ClientWorld w) {
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        int free[] = new int[2];
+        for (int i = 0; i < 2; i++) {
+            double yaw = Math.toRadians(p.getYaw() + (i == 0 ? 90 : -90));
+            for (int s = 1; s <= 3; s++) {
+                int x = MathHelper.floor(p.getX() - Math.sin(yaw) * s), z = MathHelper.floor(p.getZ() + Math.cos(yaw) * s), y = MathHelper.floor(p.getY() + 0.2);
+                if (!V5Blocks.passable(V5Blocks.at(w, m, x, y, z)) || !V5Blocks.passable(V5Blocks.at(w, m, x, y + 1, z))) break;
+                free[i]++;
+            }
+        }
+        return free[0] >= free[1] ? 90f : -90f;
     }
 
     private boolean recalculate(MinecraftClient client) {
