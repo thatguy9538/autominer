@@ -63,7 +63,7 @@ public class CombatBotMacro extends MacroBase {
 
     private boolean presetMatch(LivingEntity e) {
         double x = e.getX(), y = e.getY(), z = e.getZ();
-        String n = MH.label(e).toLowerCase(Locale.ROOT);
+        String n = MH.fullLabel(e).toLowerCase(Locale.ROOT);    // the mob's name is often only on the floating tag
         if (b("pGraveyard") && e instanceof ZombieEntity && y >= 60 && y <= 100 && x <= -72) return true;
         if (b("pEnder") && e instanceof EndermanEntity) return true;
         if (b("pGhost") && e instanceof CreeperEntity cr && cr.isCharged()) return true;
@@ -114,7 +114,7 @@ public class CombatBotMacro extends MacroBase {
             boolean ok = presetMatch(e);
             if (!ok && !names.isEmpty()) ok = !MH.mobs(w, p, i("range"), x -> x == e, names.toArray(new String[0])).isEmpty();
             if (!ok) continue;
-            String n = MH.label(e).toLowerCase(Locale.ROOT);
+            String n = MH.fullLabel(e).toLowerCase(Locale.ROOT);
             if (black.stream().anyMatch(n::contains)) continue;
             out.add(e);
         }

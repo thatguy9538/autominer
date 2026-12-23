@@ -307,7 +307,7 @@ public final class Doctor extends Macro {
         List<String> names = new ArrayList<>();
         for (Entity e : c.world.getEntities()) {
             if (e == p || !(e instanceof LivingEntity) || e.distanceTo(p) > 20) continue;
-            String nm = MH.strip(e.getName().getString());
+            String nm = MH.fullLabel(e).replace("\uE000", "").replaceFirst("^ \\| ", "").trim();
             if (nm.isBlank()) nm = "(no name " + e.getType().getName().getString() + ")";
             if (!names.contains(nm)) names.add(nm);
             if (names.size() >= 6) break;

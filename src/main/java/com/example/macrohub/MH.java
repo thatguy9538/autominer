@@ -280,6 +280,20 @@ public final class MH {
         return strip(e.getName().getString());
     }
 
+    /** The entity's own name plus the floating name tags (armor stands) above it, e.g. "[Lv70] Glacite Walker 888/888". */
+    public static String fullLabel(Entity e) {
+        StringBuilder sb = new StringBuilder(label(e));
+        ClientWorld w = mc().world;
+        if (w != null && !(e instanceof ArmorStandEntity)) {
+            for (ArmorStandEntity a : w.getEntitiesByClass(ArmorStandEntity.class, e.getBoundingBox().expand(1, 3, 1), x -> x.hasCustomName())) {
+                if (Math.abs(a.getX() - e.getX()) < 1.0 && Math.abs(a.getZ() - e.getZ()) < 1.0 && a.getY() >= e.getY() && a.getY() - e.getY() < e.getHeight() + 2.2) {
+                    sb.append(" | ").append(label(a));
+                }
+            }
+        }
+        return sb.toString();
+    }
+
     /** Living entities (not you, not armor stands) whose own or floating name contains any of the parts. */
     public static List<LivingEntity> mobs(ClientWorld w, ClientPlayerEntity p, double range, Predicate<LivingEntity> extra, String... names) {
         List<LivingEntity> out = new ArrayList<>();
@@ -532,8 +546,10 @@ public final class MH {
         if (e == mc().player) return true;
         // Fakepixel's player-model mobs have a blank name (and are even in the tab list, as blank lines)
         // (the name can be only colour codes, e.g. "§r", which still shows as nothing)
+        // ...or an invisible private-use character (Glacite Walkers are named U+E000): a real player's
+        // name is always 1-16 letters, digits or underscores
         String n = strip(e.getName().getString());
-        if (n == null || n.isBlank()) return false;
+        if (n == null || !n.matches("[A-Za-z0-9_]{1,16}")) return false;
         if (e.getUuid().version() != 4) return false;
         return mc().getNetworkHandler() == null || mc().getNetworkHandler().getPlayerListEntry(e.getUuid()) != null;
     }
